@@ -269,6 +269,10 @@ body{font-variant-numeric:tabular-nums}.header{padding-top:calc(14px + env(safe-
 .stockDialog .tbar{margin-top:13px;justify-content:flex-end}.stockDialog [role=alert]{margin-top:8px;font-size:13px}
 @media(max-width:675px){.stockGrid{grid-template-columns:1fr}.stockCard{padding:14px}.stockDialog{padding:16px}.switch .pick{font-size:13px;min-width:0;padding:3px 6px}.switch .pick:last-child{flex:1.45}.stockIntro h2{font-size:21px}}
 @media(max-width:350px){.switch .pick{font-size:12px;padding:2px}.stockPair{grid-template-columns:1fr}.stockQty strong{font-size:22px}}
+.rwLink{display:flex;align-items:center;justify-content:space-between;width:100%;background:transparent;border:none;border-top:1px solid #d8e5e3;color:#075f59;text-align:left;font-weight:600;font-size:14px;min-height:48px;padding:10px 2px;gap:9px;overflow-wrap:anywhere}
+.rwLink strong{flex-shrink:0}.rwPending{border-left:4px solid #b45f28}.rwPending .tsub{margin:5px 0 12px}
+.rwGroup{background:#f4faf9}.rwGroup .field-label{margin:0 0 6px}.rwGroup input[type=checkbox]{width:22px;height:22px;accent-color:#07665f}
+.rwText{display:block;margin:14px auto 0;min-height:40px;background:none;border:none;text-decoration:underline;color:#764327;font:inherit;font-size:13px}
 </style>
 </head>
 <body>
@@ -797,7 +801,7 @@ function vacReportButton(r){
     return state.packs.filter(function(p){
       if(p.sterBatchId || p.status==="quarantined") return false;
       var load = findLoad(p.washerLoadId);
-      return load && load.stage === "done";
+      return load && load.stage === "done" && rwComplete(load);
     });
   }
   function batchOverallStatus(b){
@@ -1068,11 +1072,11 @@ function fits(l,r){
 // Thed reports are suggestions only. Never save a cycle or pass a load here.
 let liveAt=0, liveError=false, liveNext=0, liveDelay=0, livePairs=new Map();
 function pendingWashes(){
- return state.washerLoads.filter(l=>isActiveLoad(l)&&APPROVED.includes(l.program)&&!l.cycleNo&&!l.thedKey);
+ return state.washerLoads.filter(l=>isActiveLoad(l)&&rwComplete(l)&&APPROVED.includes(l.program)&&!l.cycleNo&&!l.thedKey);
 }
 function candidates(l){return [...reports.values()].filter(r=>fits(l,r))}
 function single(l,loads){
- if(stockIncomplete||l.stage!=='washing'||!APPROVED.includes(l.program)||l.cycleNo||l.thedKey)return;
+ if(stockIncomplete||!rwComplete(l)||l.stage!=='washing'||!APPROVED.includes(l.program)||l.cycleNo||l.thedKey)return;
  const all=candidates(l), r=all[0];
  if(all.length!==1||!r.complete||r.serial!==serial||!stockHashes?.has(r.sha)||Date.parse(r.end)>Date.now())return;
  if(loads.some(x=>x.thedKey===r.tracking||((x.program||'').startsWith('Thed ')&&+x.cycleNo===+r.no)))return;
@@ -1181,10 +1185,11 @@ function bindWash(load){
   if(busy||(ok?!allowed():fail.disabled))return;
   const no=cycle(), key=r?r.tracking:no?prefix+no:null;
   const reason=ok?'':'Washer cycle failed: '+(r?.error?r.error+' · ':'')+d.failReason.trim();
-  const report={source:r?'HTM':'Manual',reviewer:d.user,reviewed:new Date().toISOString(),report:r||null};
+  const report={...(load.thed?.rewash?{rewash:load.thed.rewash}:{}),source:r?'HTM':'Manual',reviewer:d.user,reviewed:new Date().toISOString(),report:r||null};
   const next={...load,cycleNo:no||null,thedKey:key,thed:report,stage:ok?'done':'quarantined',result:ok?'pass':'fail',quarantineReason:reason,quarantinedAt:ok?null:report.reviewed};
   busy=true;saveVersion++;root.inert=true;update();
   try{
+   check(rwComplete(load),'Incomplete rewash record. Check the saved packs.');
    check(!r||fits(load,r),'Report no longer available for this wash');
    check(!key||!linked({no,tracking:key}),'Cycle already linked. Review the records.');
    if(!DEMO){
@@ -1637,7 +1642,7 @@ function alertReview(){
 
     var html = '';
     html += headerHTML(activeCount);
-    html+='<div class="tnote">Thed Standard &nbsp; · &nbsp; Euroklav 29 V-S &nbsp; · &nbsp; Live Thed checks</div>';
+    html+='<div class="tnote">Thed Standard &nbsp; · &nbsp; Euroklav 29 V-S &nbsp; · &nbsp; Live Thed checks &nbsp; · &nbsp; Rewash</div>';
     if(blocked){root.innerHTML='<div class="content"><div class="alert-box"><h2>Save needs review</h2><p>'+esc(lastError)+'</p><button class="tbutton" id="resync">Reload saved records</button></div></div>';document.getElementById('resync').onclick=()=>location.reload();return}
     if(syncStatus === "bad" && lastError){
       html += '<div class="sync-error-banner" id="sync-error-banner">'+
@@ -1648,9 +1653,10 @@ function alertReview(){
     }
     html += '<div class="content">';
     if(['active','pool','checks'].includes(state.tab))html+=vacuumBanner();
+    if(state.tab==="active")html+=rwPanel();
     if(state.tab==="thed"){html+=openReportsPanel();}else if(state.tab === "active"){
       html+=alertReview();
-      if(activeCount === 0) html += emptyStateHTML();
+      if(activeCount === 0&&!state.washerLoads.some(l=>rwFailed(l)&&(rwIssue(l)||rwHeld(l).length))) html += emptyStateHTML();
       else {
         html += activeLoads.map(function(l){ return loadCardHTML(l); }).join("");
         html += activeBatches.map(function(b){ return batchCardHTML(b); }).join("");
@@ -1773,6 +1779,7 @@ function alertReview(){
   }
 
   function bindCardEvents(){
+    document.querySelectorAll('[data-rw-held]').forEach(b=>b.onclick=()=>{detailDraft={};state.openLoadId=b.dataset.rwHeld;state.confirming=null;render()});
     var newBtn = document.getElementById("btn-empty-new");
     if(newBtn) newBtn.onclick = function(){ state.showNew = true; render(); };
     Array.prototype.forEach.call(document.querySelectorAll("[data-open-load]"), function(btn){
@@ -1862,7 +1869,7 @@ function alertReview(){
         var checked = !!state.poolSelection[p.id];
         html += '<label class="pack-item" style="display:flex; align-items:center; gap:12px; cursor:pointer; margin-left:12px;">'+
           '<input type="checkbox" data-pool-check="'+p.id+'" '+(checked?"checked":"")+' style="width:22px; height:22px; flex:none;">'+
-          '<div class="pack-item-name">'+esc(p.name)+'</div>'+
+          '<div class="pack-item-name">'+esc(p.name)+(g.load?.thed?.rewash?'<div class="tsub">'+esc(rwLine(g.load,p))+'</div>':'')+'</div>'+
         '</label>';
       });
       html += '</div>';
@@ -1890,7 +1897,7 @@ function alertReview(){
       var dates = packsOf(l.id).map(function(p){return p.releaseTime||l.quarantinedAt||l.createdAt;});
       if(dates.length===0) dates=[l.quarantinedAt||l.createdAt];
       if(!dates.some(function(d){return monthKey(d)===state.exportMonth;})) return;
-      var names = packsOf(l.id).map(function(p){return p.name;}).join(" ");
+      var names = packsOf(l.id).map(function(p){return p.name+' '+rwLine(l,p);}).join(" ");
       if(q && (l.id+" "+names+" "+l.operator+" WC"+l.cycleNo+" "+(l.thedKey||"")+" "+(l.program||"")).toLowerCase().indexOf(q)===-1) return;
       items.push({sortKey:l.createdAt, html: histLoadCardHTML(l)});
     });
@@ -1945,6 +1952,8 @@ function alertReview(){
         pack: p.name, status: p.status, class1: p.class1||"",
         operator: load?(load.operator||""):"", releaser: p.releaser||"",
         washerProgram: load?(load.program||""):"", sterProgram: batch?(batch.program||""):"",
+        follow:rwLine(load,p),packId:p.id,parentLoad:load?.thed?.rewash?.from||'',
+        parentPack:rwEvents(findLoad(load?.thed?.rewash?.from)).find(e=>e.load===load?.id)?.items.find(x=>x.next===p.id)?.old||'',
         tracking:load?.thed?.report?.tracking||"",label:batch?.sterId?composePackLabel(p,batch):"",when: fmtTime(when), reason: p.quarantineReason||"",
       });
     });
@@ -1953,12 +1962,12 @@ function alertReview(){
   }
   function exportExcel(){
     var rows = monthExportRows();
-    var headers = ["Washer Load ID","Washer Cycle No.","Steriliser Batch ID","Steriliser Batch No.","Pack Name","Pack Status","Class 1 Indicator","Operator","Releaser","Washer Program","Steriliser Program","Date/Time","Quarantine Reason","Thed tracking","Pouch reference"];
+    var headers = ["Washer Load ID","Washer Cycle No.","Steriliser Batch ID","Steriliser Batch No.","Pack Name","Pack Status","Class 1 Indicator","Operator","Releaser","Washer Program","Steriliser Program","Date/Time","Quarantine Reason","Thed tracking","Pouch reference","Wash record pack ID","Source wash ID","Source pack ID","Quarantine and rewash history"];
     var data = [headers].concat(rows.map(function(r){
-      return [r.loadId, r.washerCycleNo, r.batchId, r.sterId, r.pack, r.status, r.class1, r.operator, r.releaser, r.washerProgram, r.sterProgram, r.when, r.reason,r.tracking,r.label];
+      return [r.loadId, r.washerCycleNo, r.batchId, r.sterId, r.pack, r.status, r.class1, r.operator, r.releaser, r.washerProgram, r.sterProgram, r.when, r.reason,r.tracking,r.label,r.packId,r.parentLoad,r.parentPack,r.follow];
     }));
     var ws = XLSX.utils.aoa_to_sheet(data);
-    ws["!cols"] = [{wch:16},{wch:14},{wch:16},{wch:14},{wch:22},{wch:16},{wch:12},{wch:14},{wch:14},{wch:22},{wch:22},{wch:16},{wch:28},{wch:21},{wch:27}];
+    ws["!cols"] = [{wch:16},{wch:14},{wch:16},{wch:14},{wch:22},{wch:16},{wch:12},{wch:14},{wch:14},{wch:22},{wch:22},{wch:16},{wch:28},{wch:21},{wch:27},{wch:38},{wch:24},{wch:38},{wch:60}];
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Reprocessing Log");
     XLSX.writeFile(wb, "MoleSpot-SteriTrack-"+state.exportMonth+".xlsx");
@@ -1970,13 +1979,13 @@ function alertReview(){
       '<div class="pr-sub">'+esc(monthLabel)+' · Generated '+fmtTime(new Date().toISOString())+'</div>'+
       '<div class="pr-summary">'+rows.length+' record'+(rows.length===1?"":"s")+' this month.</div>'+
       '<table><thead><tr><th>Washer Load ID</th><th>Washer Cycle No.</th><th>Steriliser Batch ID</th><th>Steriliser Batch No.</th><th>Pack Name</th><th>Pack Status</th><th>Class 1</th>'+
-      '<th>Operator</th><th>Releaser</th><th>Washer Program</th><th>Steriliser Program</th><th>Date/Time</th><th>Quarantine Reason</th></tr></thead><tbody>';
+      '<th>Operator</th><th>Releaser</th><th>Washer Program</th><th>Steriliser Program</th><th>Date/Time</th><th>Quarantine / rewash</th></tr></thead><tbody>';
     if(rows.length === 0){
       html += '<tr><td colspan="13" style="text-align:center; color:#777;">No records for this month.</td></tr>';
     } else {
       rows.forEach(function(r){
         html += '<tr><td>'+esc(r.loadId)+'</td><td>'+esc(r.washerCycleNo)+'</td><td>'+esc(r.batchId)+'</td><td>'+esc(r.sterId)+'</td><td>'+esc(r.pack)+'</td><td>'+esc(r.status)+'</td><td>'+esc(r.class1)+'</td>'+
-          '<td>'+esc(r.operator)+'</td><td>'+esc(r.releaser)+'</td><td>'+esc(r.washerProgram)+'</td><td>'+esc(r.sterProgram)+'</td><td>'+esc(r.when)+'</td><td>'+esc(r.reason)+'</td></tr>';
+          '<td>'+esc(r.operator)+'</td><td>'+esc(r.releaser)+'</td><td>'+esc(r.washerProgram)+'</td><td>'+esc(r.sterProgram)+'</td><td>'+esc(r.when)+'</td><td>'+esc([r.reason,r.follow].filter(Boolean).join(' / '))+'</td></tr>';
       });
     }
     html += '</tbody></table>';
@@ -2152,23 +2161,164 @@ function alertReview(){
     });
   }
 
+// Only failed washer loads can initiate a rewash. Original packs stay quarantined.
+// followUp is an append-only journal inside the original ThedReport. A rewash
+// receives a fresh, distinct set of pack IDs with explicit one-to-one links.
+const rwEvents=l=>l?.thed?.followUp||[];
+const rwFailed=l=>l?.stage==='quarantined'&&l.result==='fail'&&!!l.thed&&APPROVED.includes(l.program);
+const rwRef=l=>l?.cycleNo?wc(l.cycleNo):l?.id||'Unknown wash';
+const rwWhen=e=>fmtTime(e.at)+' · '+e.by;
+function rwHeld(l){
+ if(!rwFailed(l))return [];
+ const used=new Set(rwEvents(l).flatMap(e=>e.items.map(x=>x.old)));
+ return packsOf(l.id).filter(p=>!used.has(p.id)&&p.status==='quarantined'&&!p.sterBatchId);
+}
+function rwComplete(l){
+ const tag=l?.thed?.rewash;
+ if(!tag)return true;
+ const src=findLoad(tag.from),e=rwEvents(src).find(x=>x.load===l.id);
+ if(!rwFailed(src)||!e||e.key!==tag.key||!e.items.length)return false;
+ const input=packsOf(src.id),output=packsOf(l.id);
+ const ids=[...e.items.map(x=>x.next),...e.added];
+ return ids.length===output.length&&new Set(ids).size===ids.length&&
+  ids.every(id=>output.some(p=>p.id===id))&&
+  e.items.every(x=>input.some(p=>p.id===x.old&&p.status==='quarantined'&&!p.sterBatchId&&p.name===output.find(n=>n.id===x.next)?.name));
+}
+function rwIssue(l){
+ if(!rwComplete(l))return true;
+ if(!rwFailed(l))return false;
+ const all=packsOf(l.id).sort((a,b)=>Number(a._itemId)-Number(b._itemId));
+ return !all.length||all.some(p=>p.status!=='quarantined'||p.sterBatchId)||
+  rwEvents(l).some(e=>e.load&&(!findLoad(e.load)?.thed?.rewash||!rwComplete(findLoad(e.load))));
+}
+function rwLine(l,p){
+ const source=l?.thed?.rewash;
+ const lines=[];
+ if(source){
+  const prev=findLoad(source.from),ev=rwEvents(prev).find(x=>x.load===l.id);
+  const old=ev?.items.find(x=>x.next===p.id)?.old;
+  if(old)lines.push('Rewashed from '+rwRef(prev)+' · set '+(packsOf(prev.id).sort((a,b)=>Number(a._itemId)-Number(b._itemId)).findIndex(x=>x.id===old)+1));
+  else lines.push(ev?.added.includes(p.id)?'Added to this wash':'Check source record');
+ }
+ for(const e of rwEvents(l)){
+  const h=e.left?.find(x=>x.old===p.id);
+  if(h)lines.push('Held · '+h.reason+' · '+rwWhen(e));
+  if(!e.items.some(x=>x.old===p.id))continue;
+  const child=findLoad(e.load);
+  lines.push(e.load?'Rewash '+(child?rwRef(child)+' · '+(child.result==='pass'?'passed':child.result==='fail'?'failed':'in progress'):e.load+' · check save')+' · '+rwWhen(e):'Disposal recorded · '+e.reason+' · '+rwWhen(e));
+ }
+ return lines.join(' / ');
+}
+function rwPanel(){
+ const open=state.washerLoads.filter(l=>rwFailed(l)&&(rwIssue(l)||rwHeld(l).length));
+ if(!open.length)return '';
+ return '<section class="tcard rwPending"><b>Washer quarantine</b><div class="tsub">Held sets stay here until you record a rewash or disposal.</div>'+
+ open.map(l=>'<button class="rwLink" data-rw-held="'+esc(l.id)+'"><span>'+esc(rwRef(l))+' · '+esc(fmtTime(l.quarantinedAt))+'</span><strong>'+(rwIssue(l)?'Check records':rwHeld(l).length+' held')+' ›</strong></button>').join('')+'</section>';
+}
+function rwNav(l){
+ const src=findLoad(l.thed?.rewash?.from);
+ let html=src?'<button class="rwLink" data-rw-go="'+esc(src.id)+'">Rewash from '+esc(rwRef(src))+' · View original ›</button>':'';
+ for(const e of rwEvents(l)){
+  const child=findLoad(e.load);
+  if(child)html+='<button class="rwLink" data-rw-go="'+esc(child.id)+'">'+esc(rwRef(child))+' · '+e.items.length+' rewashed, '+e.added.length+' added ›</button>';
+ }
+ if(rwIssue(l))html+='<p class="alert-box">Incomplete rewash or quarantine record. Refresh and verify the saved records before continuing.</p>';
+ return html;
+}
+function rwButtons(l){
+ if(!rwFailed(l)||rwIssue(l)||!rwHeld(l).length)return '';
+ const n=rwHeld(l).length;
+ return '<div class="tcard"><b>'+n+' set'+(n===1?'':'s')+' still held</b><p class="tsub">Rewash is optional. Return later from Active or History.</p>'+
+ '<button class="btn btn-ghost" id="rw-later">Leave in quarantine</button>'+
+ '<button class="btn btn-primary" id="rw-start">Rewash this load</button>'+
+ '<button class="rwText" id="rw-dispose">Record completed disposal</button></div>';
+}
+function rwOpen(l,dispose=false){
+ if(rwIssue(l)||busy||!rwHeld(l).length)return;
+ const all=packsOf(l.id).sort((a,b)=>Number(a._itemId)-Number(b._itemId));
+ newLoadDraft={packs:[],operator:'',program:'Thed Standard',ppe:{},source:l.id,dispose,
+  rows:rwHeld(l).map(p=>({old:p.id,name:p.name,idx:all.indexOf(p)+1,take:!dispose,reason:''}))};
+ state.openLoadId=null;state.confirming=null;detailDraft={};state.showNew=true;render();
+}
+function rwList(d){
+ const l=findLoad(d.source),count=d.rows.filter(x=>x.take).length;
+ return '<div class="tcard rwGroup"><div class="field-label">'+esc(rwRef(l))+' · '+count+' of '+d.rows.length+' selected</div>'+
+ '<div class="tsub">'+(d.dispose?'Select only sets already disposed of. This records the action permanently.':'Check the physical sets. Untick anything left in quarantine and enter why. Add other instruments below.')+'</div>'+
+ d.rows.map((x,i)=>'<label class="checkbox-row"><input type="checkbox" data-rw-pick="'+i+'" '+(x.take?'checked':'')+'><span>'+x.idx+' · '+esc(x.name)+'</span></label>'+
+ (!d.dispose&&!x.take?'<input class="input" aria-label="Reason for holding set '+x.idx+'" data-rw-why="'+i+'" maxlength="200" placeholder="Reason for keeping this set on hold" value="'+esc(x.reason)+'">':'')).join('')+'</div>';
+}
+function rwValid(d){
+ return !d.source||d.rows.some(x=>x.take)&&d.rows.every(x=>x.take||x.reason.trim());
+}
+function rwCanStart(d){
+ return !!(d.operator&&APPROVED.includes(d.program)&&PPE_ITEMS.every(k=>d.ppe[k])&&
+   (d.source?rwValid(d):d.packs.length>0));
+}
+function rwDisposal(d){
+ return '<div class="overlay" id="new-overlay"><div class="sheet"><div class="sheet-header"><div class="sheet-title">Record completed disposal</div><button class="sheet-close" id="new-close">✕</button></div><div class="sheet-body">'+rwList(d)+
+ '<label class="field-label" for="rw-note">Reason and disposal details</label><input id="rw-note" class="input" maxlength="300" value="'+esc(d.note)+'">'+
+ '<label class="field-label" for="rw-by">Recorded by</label><select id="rw-by" class="input"><option value="">Select your name…</option>'+state.lists.operators.map(x=>'<option '+(x===d.operator?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'+
+ '<label class="checkbox-row"><input id="rw-done" type="checkbox">I confirm the selected sets have already been disposed of.</label></div><div class="sheet-footer"><button id="rw-save" class="btn btn-primary" disabled>Save disposal record</button></div></div></div>';
+}
+function rwBindForm(d){
+ document.querySelectorAll('[data-rw-pick]').forEach(el=>el.onchange=()=>{d.rows[+el.dataset.rwPick].take=el.checked;render()});
+ document.querySelectorAll('[data-rw-why]').forEach(el=>el.oninput=()=>{d.rows[+el.dataset.rwWhy].reason=el.value;document.getElementById('new-start').disabled=!rwCanStart(d)});
+ if(!d.dispose)return;
+ const note=document.getElementById('rw-note'),by=document.getElementById('rw-by'),done=document.getElementById('rw-done'),save=document.getElementById('rw-save');
+ const update=()=>{d.note=note.value;d.operator=by.value;save.disabled=!(done.checked&&d.operator&&d.note.trim()&&d.rows.some(x=>x.take))};
+ note.oninput=by.onchange=done.onchange=update;
+ save.onclick=()=>{update();if(save.disabled)return;persist(async()=>{
+   await rwRecord(d,null,[]);
+   closeNew();state.openLoadId=d.source;render();
+ })};
+}
+function rwBindDetail(l){
+ const start=document.getElementById('rw-start'),leave=document.getElementById('rw-later'),dispose=document.getElementById('rw-dispose');
+ if(start)start.onclick=()=>rwOpen(l);
+ if(leave)leave.onclick=()=>{state.tab='active';closeDetail()};
+ if(dispose)dispose.onclick=()=>rwOpen(l,true);
+ document.querySelectorAll('[data-rw-go]').forEach(b=>b.onclick=()=>{detailDraft={};state.openLoadId=b.dataset.rwGo;state.confirming=null;render()});
+}
+async function rwRecord(d,load,packs){
+ const parent=findLoad(d.source),held=rwHeld(parent),selected=d.rows.filter(x=>x.take);
+ check(parent&&rwFailed(parent)&&!rwIssue(parent)&&selected.length&&held.length===d.rows.length&&
+   d.rows.every(x=>held.some(p=>p.id===x.old&&p.name===x.name)),'Quarantine changed. Reload and verify.');
+ const now=load?.startTime||new Date().toISOString();
+ const ev={key:uid(),at:now,by:d.operator,account:activeAccount?.username||activeAccount?.name||'',
+   items:selected.map((x,i)=>load?{old:x.old,next:packs[i].id}:{old:x.old})};
+ if(load){
+   ev.load=load.id;ev.added=packs.slice(selected.length).map(p=>p.id);
+   ev.left=d.rows.filter(x=>!x.take).map(x=>({old:x.old,reason:x.reason.trim()}));
+   load.thed={rewash:{from:parent.id,key:ev.key}};
+ }else ev.reason=d.note.trim();
+ const thed={...parent.thed,followUp:[...rwEvents(parent),ev]};
+ const json=JSON.stringify(thed);
+ check(json.length<60000,'Record length limit. Seek review before continuing.');
+ // Optimistic concurrency on the original load reserves these exact sets
+ // before any child rows are created. A stale second iPad fails here.
+ await guardedPatch('SteriTrackLoads',parent,{ThedReport:json});
+ parent.thed=thed;
+}
+
   // ---------- New Washer Load sheet ----------
   var newLoadDraft = { packs:[], operator:"", program:"Thed Standard", ppe:{} };
   function newLoadSheetHTML(){
-    var allPpe = PPE_ITEMS.every(function(p){ return !!newLoadDraft.ppe[p]; });
-    var canStart = newLoadDraft.packs.length > 0 && newLoadDraft.operator && newLoadDraft.program && allPpe;
+    const d=newLoadDraft;
+    if(d.dispose)return rwDisposal(d);
+    var canStart=rwCanStart(d);
     var ppeHtml = PPE_ITEMS.map(function(p){
       return '<label class="checkbox-row"><input type="checkbox" data-ppe="'+esc(p)+'" '+(newLoadDraft.ppe[p]?"checked":"")+'><span>'+esc(p)+'</span></label>';
     }).join("");
-    var chipsHtml = newLoadDraft.packs.length === 0
+    var chipsHtml = d.source&&!d.packs.length?'':newLoadDraft.packs.length === 0
       ? '<div class="chip-empty">No packs added yet — add at least one below.</div>'
       : '<div class="chip-list">' + newLoadDraft.packs.map(function(name, i){
           return '<div class="chip">'+esc(name)+'<button data-remove-pack="'+i+'">✕</button></div>';
         }).join("") + '</div>';
     return '<div class="overlay" id="new-overlay"><div class="sheet">'+
-      '<div class="sheet-header"><div class="sheet-title display">New washer load</div><button class="sheet-close" id="new-close">✕</button></div>'+
+      '<div class="sheet-header"><div class="sheet-title display">'+(d.source?'Rewash load':'New washer load')+'</div><button class="sheet-close" id="new-close">✕</button></div>'+
       '<div class="sheet-body">'+
-        '<div class="field"><span class="field-label">Packs in this load</span></div>'+
+        (d.source?rwList(d):'')+
+        '<div class="field"><span class="field-label">'+(d.source?'Additional instruments · '+d.packs.length:'Packs in this load')+'</span></div>'+
         chipsHtml+
         '<div style="margin-bottom:16px;">'+packPickerHTML("nl-pack-picker", state.lists.instrumentSets)+'</div>'+
         '<div class="hint">Every instrument in a pack must come from this same wash cycle — don\'t combine instruments from different washer loads into one pack.</div>'+
@@ -2176,7 +2326,7 @@ function alertReview(){
         comboFieldHTML("nl-program", "Washer program", newLoadDraft.program, state.lists.washerPrograms, "Thed Standard")+
         '<div><span class="field-label">PPE confirmed (Section 8, Step 3–4)</span>'+ppeHtml+'</div>'+
       '</div>'+
-      '<div class="sheet-footer"><button class="btn btn-primary" id="new-start" '+(canStart?"":"disabled")+'>Record wash start</button></div>'+
+      '<div class="sheet-footer"><button class="btn btn-primary" id="new-start" '+(canStart?"":"disabled")+'>'+(d.source?'Record rewash start':'Record wash start')+'</button></div>'+
     '</div></div>';
   }
   function packPickerHTML(id, options){
@@ -2215,10 +2365,12 @@ function alertReview(){
       cancelBtn.onclick = function(){ state.addingField = null; render(); };
     }
   }
-  function closeNew(){ state.showNew = false; newLoadDraft = { packs:[], operator:"", program:"Thed Standard", ppe:{} }; state.addingField = null; render(); }
+  function closeNew(){ if(!busy&&newLoadDraft.source)state.openLoadId=newLoadDraft.source;state.showNew = false; newLoadDraft = { packs:[], operator:"", program:"Thed Standard", ppe:{} }; state.addingField = null; render(); }
   function bindNewLoadEvents(){
     document.getElementById("new-close").onclick = closeNew;
     document.getElementById("new-overlay").onclick = function(e){ if(e.target.id==="new-overlay") closeNew(); };
+    if(newLoadDraft.source)rwBindForm(newLoadDraft);
+    if(newLoadDraft.dispose)return;
     bindPackPicker("nl-pack-picker", newLoadDraft.packs, "instrumentSets");
     Array.prototype.forEach.call(document.querySelectorAll("[data-remove-pack]"), function(btn){
       btn.onclick = function(){
@@ -2234,15 +2386,24 @@ function alertReview(){
     });
     var startBtn = document.getElementById("new-start");
     if(startBtn) startBtn.onclick = function(){
+      const d=newLoadDraft;
+      if(!rwCanStart(d))return;
       var load = {
         id: nextLoadId(), cycleNo:null, createdAt: new Date().toISOString(), stage:"washing",
         operator: newLoadDraft.operator, program: newLoadDraft.program, startTime: new Date().toISOString(),
       };
-      var packs = newLoadDraft.packs.map(function(name){
+      const names=d.source?d.rows.filter(x=>x.take).map(x=>x.name).concat(d.packs):d.packs;
+      var packs = names.map(function(name){
         return {id: uid(), name: name, washerLoadId: load.id, sterBatchId:null, class1:null, pouchOk:null, status:"awaiting_sterilisation", quarantineReason:null, releaser:null, releaseTime:null};
       });
       persist(async()=>{
+        if(d.source)await rwRecord(d,load,packs);
         await createWasherLoadRemote(load,packs);state.washerLoads.unshift(load);state.packs.push(...packs);
+        if(d.source){
+          const verify=await graphFetch('/sites/'+siteId+'/lists/SteriTrackLoads/items/'+load._itemId+'?expand=fields',{cache:'no-store'});
+          check(verify.fields.Title===load.id&&verify.fields.ThedReport===JSON.stringify(load.thed)&&rwComplete(load),'Rewash link could not be verified.');
+          state.tab='active';
+        }
         state.openLoadId=load.id;closeNew();
       });
     };
@@ -2251,12 +2412,13 @@ function alertReview(){
   var detailDraft = {};
   function loadDetailHTML(load){
     if(!load) return "";
-    var packs = packsOf(load.id);
+    var packs = packsOf(load.id).sort((a,b)=>Number(a._itemId)-Number(b._itemId));
     var body = '';
     body += summaryRow("Operator", load.operator);
     body += summaryRow("Program", load.program);
     body += summaryRow("Started", fmtTime(load.startTime));
-    if(load.thed){body+=manualNotice(load);
+    body+=rwNav(load);
+    if(load.thed&&load.stage!=='washing'){body+=manualNotice(load);
       body+='<div class="tcard"><b>'+esc(load.thed.source)+' · '+esc(load.thed.reviewer)+'</b>'+
         (load.thed.report?meta(load.thed.report)+traceLink(load.thed.report.sha):'<p>Manual entry • verify original report</p>')+'</div>';
       if(load.stage==='done')body+='<div class="tmark mono">WC'+esc(load.cycleNo)+'</div><p>Washer reference for '+packs.length+' pack(s). Keep every set with this wash.</p>';
@@ -2264,18 +2426,21 @@ function alertReview(){
     }
     if(load.stage === "quarantined"){
       body += '<div class="alert-box"><strong>⚠ Load quarantined</strong><br>'+esc(load.quarantineReason)+'</div>';
-    } else if(load.stage === "washing"){
+      body+=rwButtons(load);
+    } else if(load.stage === "washing"&&rwComplete(load)){
       body += state.confirming === "washer_result" ? washReview(load) :
         '<div class="tmark" role="status" id="liveThed">'+esc(liveLabel(load))+'</div><button class="btn btn-primary" id="btn-washer-done">Review washer report</button>';
     } else {
       body += summaryRow("Cycle no.", load.cycleNo, false, true);
     }
     body += '<div class="field-label" style="margin:16px 0 8px;">Packs washed in this load</div>';
-    packs.forEach(function(p){
+    packs.forEach(function(p,i){
+      const info=rwLine(load,p);
       var statusLabel = p.status==="quarantined" ? "quarantined" : p.status==="released" ? "released" : p.sterBatchId ? "in batch "+p.sterBatchId : "awaiting sterilisation";
       var tone = p.status==="quarantined" ? "alert" : p.status==="released" ? "sterile" : "neutral";
-      body += '<div class="pack-item"><div class="pack-item-head"><span class="pack-item-name">'+esc(p.name)+'</span>'+
-        '<span class="badge badge-'+tone+'">'+esc(statusLabel)+'</span></div></div>';
+      if(load.stage==='washing')statusLabel='washing';
+      body += '<div class="pack-item"><div class="pack-item-head"><span class="pack-item-name">'+(rwFailed(load)?(i+1)+' · ':'')+esc(p.name)+'</span>'+
+        '<span class="badge badge-'+tone+'">'+esc(statusLabel)+'</span></div>'+(info?'<div class="tsub">'+esc(info)+'</div>':'')+'</div>';
     });
     return '<div class="overlay" id="detail-overlay"><div class="sheet">'+
       '<div class="sheet-header"><div class="sheet-title mono">💧 '+esc(load.id)+'</div><button class="sheet-close" id="detail-close">✕</button></div>'+
@@ -2295,7 +2460,8 @@ function alertReview(){
     document.getElementById("detail-overlay").onclick = function(e){ if(e.target.id==="detail-overlay") closeDetail(); };
     var btnWasher = document.getElementById("btn-washer-done");
     if(btnWasher) btnWasher.onclick = function(){ state.confirming = "washer_result"; detailDraft = {}; render();quickPoll(true); };
-    if(state.confirming === "washer_result")bindWash(load);
+    rwBindDetail(load);
+    if(state.confirming === "washer_result"&&rwComplete(load))bindWash(load);
   }
 
   // ---------- New Steriliser Batch sheet (from pool selection) ----------
