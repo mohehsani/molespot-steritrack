@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>SteriTrack</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SteriTrack · MoleSpot | Thed &amp; Euroklav</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="SteriTrack">
@@ -187,6 +187,31 @@
     #print-report th{background:#eee;}
     #print-report .pr-summary{font-size:12px; margin-bottom:14px;}
   }
+.header{background:#112d34;padding:14px max(14px,calc((100% - 700px)/2))}
+.tabs{background:#1f4147;overflow:auto}.tab{min-width:75px;font-size:12px}
+.eyebrow{color:#a3c7c7}.signed-in-as{color:#d4eded}.tsub, .tcard small{color:#48616a;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.thead,.tcard{background:white;border:1px solid #d9e4e6;border-radius:14px;padding:16px;margin:0 0 10px}
+.thead .eyebrow{color:#177467;margin-bottom:6px}.thead h2{letter-spacing:-.6px;color:#14363f}
+.thead p{font-size:14px;line-height:1.5;color:#46616a;margin:8px 0 12px}.tbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.tcounts{font-size:14px;justify-content:space-between;padding:9px;color:#1a4143}
+.tbutton{padding:11px 14px;border:1px solid #b6cacc;border-radius:9px;background:white;font-weight:600;color:#105e5b;font-size:14px;cursor:pointer}
+.teal,.thead label{color:white;background:#086d63;border-color:#086d63}.tcard summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;gap:6px;font-size:14px}
+.tcard summary:after{content:'+';font-size:19px;color:#116b60}.tcard[open] summary:after{content:'−'}
+.tstatus{font-size:12px;background:#e4f4ee;color:#075547;padding:6px 8px;border-radius:7px;margin-left:auto;font-weight:600}
+.tred{color:#982c1f;background:#ffe9e2}.tmeta{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:13px 0}
+.tmeta div{background:#f0f6f6;font-size:12px;color:#49636a;padding:9px;border-radius:6px}.tmeta b{display:block;color:#0c3440;font-size:14px;margin-top:4px}
+.tcard .tbutton,.tcard .btn,.tcard .checkbox-row,.tcard .field-label{margin-top:12px}
+.tcard .checkbox-row input{flex-shrink:0}.tcard .btn{width:100%}.tcard .field-label{display:block}
+.tnote{padding:7px 12px;text-align:center;background:#fceecf;color:#663e12;font-size:12px;font-weight:600}
+.tmark{color:#006459;font-size:26px;font-weight:700;margin:12px 0}.sheet-body{overscroll-behavior:contain}
+@media(max-width:560px){.tmeta{grid-template-columns:1fr 1fr}.tcard,.thead{padding:12px}.tabs{gap:1px}.tab{min-width:0;font-size:11px;padding:3px;overflow-wrap:anywhere}.content{padding:10px}.tcard small{font-size:11px}.tstatus{max-width:90px}.btn-new{padding:0 10px}.header{padding:12px 10px}.tcard .mono{display:block}}
+:root{--faint:#586974;--bg:#f1f5f6;--ink:#14333b;--line:#dce5e7}
+body{font-variant-numeric:tabular-nums}.header{padding-top:calc(14px + env(safe-area-inset-top))}.btn-new{background:#b7efe0;color:#083f39;font-weight:700}
+.tabs{gap:2px}.tab{color:#d4e4e5;white-space:normal;line-height:1.25;padding:8px 5px}.tab.active{background:#fff;color:#103d43}.thead h2{font-size:24px;margin-bottom:15px}.switch,.tools,.tools form,.syncLine,.stats{display:flex;align-items:center;gap:8px}.switch{border-radius:11px;background:#eef4f4;padding:4px}
+.pick{flex:1;background:transparent;color:#36585d;min-height:39px;border:0;border-radius:8px;font-size:15px;font-weight:600}.chosen{background:#fff;color:#09675c;box-shadow:0 1px 4px #12353f26}
+.stats{align-items:stretch;margin:14px 0}.stats div{flex:1;min-width:0;font-size:12px;color:#475e66;background:#f2f7f7;border-radius:10px;padding:12px}.stats b{font-size:24px;color:#174247;display:block;margin-bottom:3px}
+.tcard p{line-height:1.5}.amber{background:#f3efdf;color:#75530f}.filelink{display:inline-block;text-decoration:none;margin-right:8px}.tools form{flex:1;min-width:0}.tools .input{min-width:0;font-size:14px}.tools select{max-width:39%}.syncLine{justify-content:space-between;padding:10px 12px;background:#e1eeed;color:#224b4c;font-size:13px;border-radius:9px;margin-bottom:10px}.syncLine button{color:#035951;font-weight:700;border:none;background:transparent;white-space:nowrap;padding:6px}.sheet-body .tcard{margin:12px 0}.tmeta b,.tcard,.sheet-body{overflow-wrap:anywhere}.tbutton:disabled{opacity:.5;cursor:default}.tab{min-height:45px}.tnote{background:#e1f0eb;color:#125847}.tmeta{line-height:1.5}.tcard .tstatus{flex-shrink:0}
+@media(max-width:550px){.tools{flex-wrap:wrap}.tools form{flex-basis:100%}.tools select{max-width:none}.stats div{padding:10px 7px}.tabs{display:grid;grid-template-columns:repeat(5,1fr)}.tab{min-width:0;font-size:11px;line-height:1.25;padding:4px 1px}.title{font-size:27px}.eyebrow{font-size:10px}.tbutton{font-size:13px;padding:10px}.sheet-body{padding:13px}.signed-in-as{overflow-wrap:anywhere}}
 </style>
 </head>
 <body>
@@ -195,6 +220,7 @@
 <script>
 (function(){
   "use strict";
+  const DEMO=false,APPROVED=["Thed Standard"];
 
   // ---------- Microsoft 365 / SharePoint configuration ----------
   var MSAL_CONFIG = {
@@ -203,7 +229,7 @@
       authority: "https://login.microsoftonline.com/57a5a310-7a72-4b1d-8a77-ef7338ab2035",
       redirectUri: "https://mohehsani.github.io/molespot-steritrack/",
     },
-    cache: { cacheLocation: "localStorage", storeAuthStateInCookie: false },
+    cache: { cacheLocation: "sessionStorage", storeAuthStateInCookie: false },
   };
   var GRAPH_SCOPES = ["Sites.ReadWrite.All"];
   var SP_HOSTNAME = "molespot.sharepoint.com";
@@ -220,28 +246,27 @@
   var pollTimer = null;
 
   var DEFAULT_LISTS = {
-    instrumentSets: [], washerPrograms: [], operators: [],
+    instrumentSets: [], washerPrograms: APPROVED.slice(), operators: [],
     sterPrograms: ["Universal-Program 134°C wrapped", "Quick-Program S 134°C unwrapped", "Gentle-Program 121°C", "Prion-Program 134°C wrapped"],
-    checkTypes: ["Vacuum Test", "Washer Disinfector Soil Test (AXCP120)"]
+    checkTypes: ["Vacuum Test", "Thed cleaning efficacy", "MELAdem conductivity", "MELAdem leak check"]
   };
   var PPE_ITEMS = ["Utility/heavy-duty gloves","Protective eyewear or face shield","Fluid-resistant apron/gown","Closed footwear"];
 
-  function uid(){ return Math.random().toString(36).slice(2,9); }
+  function uid(){ return crypto.randomUUID(); }
   function todayStamp(){
-    var d = new Date();
-    return "" + d.getFullYear() + String(d.getMonth()+1).padStart(2,"0") + String(d.getDate()).padStart(2,"0");
+    return localDay(new Date()).replaceAll('-','');
   }
   function fmtTime(iso){
     if(!iso) return "—";
     var d = new Date(iso);
-    return d.toLocaleString("en-AU", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"});
+    return d.toLocaleString("en-AU", {timeZone:'Australia/Melbourne',day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"});
   }
   function esc(s){
     return String(s==null?"":s).replace(/[&<>"']/g, function(c){
       return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
     });
   }
-  function monthKey(iso){ return (iso||"").slice(0,7); }
+  function monthKey(iso){return iso?localDay(iso).slice(0,7):""}
   function currentMonthKey(){ return monthKey(new Date().toISOString()); }
 
   // ---------- Pouch label composition (policy Section 8, Steps 4/9) ----------
@@ -249,8 +274,7 @@
   // always date(ddmmyy)-MELAGbatch-initials-WCwashercycle — composed here so operators
   // can just copy it onto the pouch rather than piece it together by hand.
   function ddmmyy(iso){
-    var d = iso ? new Date(iso) : new Date();
-    return String(d.getDate()).padStart(2,"0") + String(d.getMonth()+1).padStart(2,"0") + String(d.getFullYear()).slice(-2);
+    return localDay(iso||new Date()).slice(2).split("-").reverse().join("");
   }
   function initialsOf(name){
     if(!name) return "??";
@@ -282,11 +306,21 @@
     }, options.headers || {});
     var res = await fetch(GRAPH_BASE + path, Object.assign({}, options, {headers: headers}));
     if(!res.ok){
-      var body = await res.text();
+      var body = "Check permissions, duplicates and updates from another device.";
       throw new Error("Graph " + res.status + ": " + body.slice(0, 300));
     }
     if(res.status === 204) return null;
-    return res.json();
+    let page=await res.json();
+    if(!options.method&&Array.isArray(page.value)){
+      let link=page['@odata.nextLink'];
+      while(link){
+        if(!link.startsWith(GRAPH_BASE+'/sites/')&&!link.startsWith(GRAPH_BASE+'/drives/')) throw Error('Unexpected pagination link');
+        let more=await fetch(link,{headers});
+        if(!more.ok)throw Error('List read incomplete');
+        let part=await more.json();page.value.push(...part.value);link=part['@odata.nextLink'];
+      }
+    }
+    return page;
   }
   async function resolveSiteId(){
     var data = await graphFetch("/sites/" + SP_HOSTNAME + ":" + SP_SITE_PATH);
@@ -309,6 +343,7 @@
       // These three predate this app version and were never actually "WasherProgram"
       // etc. internally despite being renamed; CycleNo is the one column that
       // genuinely has that internal name.
+      ...(l.thed?{ThedReport: JSON.stringify(l.thed),...(l.thedKey?{ThedKey:l.thedKey}:{})}:{}),
       Title: l.id, CycleNo: l.cycleNo||"", WasherProgram: l.program||"", WasherStart: l.startTime||null,
       WasherResult: l.result||"", Operator: l.operator||"", Stage: l.stage,
       QuarantineReason: l.quarantineReason||"", QuarantinedAt: l.quarantinedAt||null,
@@ -316,7 +351,7 @@
   }
   function fieldsToWasherLoad(f, itemId){
     return {
-      id: f.Title, cycleNo: f.CycleNo||null, program: f.WasherProgram, startTime: f.WasherStart,
+      thedKey:f.ThedKey||null, thed:f.ThedReport?JSON.parse(f.ThedReport):null, id: f.Title, cycleNo: f.CycleNo||null, program: f.WasherProgram, startTime: f.WasherStart,
       result: f.WasherResult, operator: f.Operator, stage: f.Stage,
       quarantineReason: f.QuarantineReason, quarantinedAt: f.QuarantinedAt,
       createdAt: f.Created || new Date().toISOString(),
@@ -326,14 +361,14 @@
   // SteriTrackSterBatches (new list)
   function sterBatchToFields(b){
     return {
-      Title: b.id, SterId: b.sterId||"", SterProgram: b.program||"", SterStart: b.startTime||null,
+      ...(b.euroKey?{EuroklavKey:b.euroKey}:{}),Title: b.id, SterId: b.sterId||"", SterProgram: b.program||"", SterStart: b.startTime||null,
       SterResult: b.result||"", Stage: b.stage, Releaser: b.releaser||"", ConfirmedBy: b.confirmedBy||"",
       QuarantineReason: b.quarantineReason||"", QuarantinedAt: b.quarantinedAt||null,
     };
   }
   function fieldsToSterBatch(f, itemId){
     return {
-      id: f.Title, sterId: f.SterId||null, program: f.SterProgram, startTime: f.SterStart,
+      euro:f.EuroklavReport?JSON.parse(f.EuroklavReport):null,euroKey:f.EuroklavKey||null,id: f.Title, sterId: f.SterId||null, program: f.SterProgram, startTime: f.SterStart,
       result: f.SterResult, stage: f.Stage, releaser: f.Releaser, confirmedBy: f.ConfirmedBy||null,
       quarantineReason: f.QuarantineReason, quarantinedAt: f.QuarantinedAt,
       createdAt: f.Created || new Date().toISOString(),
@@ -384,26 +419,28 @@
   var loadItemIds = {}, batchItemIds = {}, packItemIds = {}, listItemIds = {}, checkItemIds = {};
 
   async function fetchAllData(){
+    const oldVersion=saveVersion;
     var loadsRes = await graphFetch("/sites/"+siteId+"/lists/SteriTrackLoads/items?expand=fields&$top=500");
     var batchesRes = await graphFetch("/sites/"+siteId+"/lists/SteriTrackSterBatches/items?expand=fields&$top=500");
     var packsRes = await graphFetch("/sites/"+siteId+"/lists/SteriTrackPacks/items?expand=fields&$top=1000");
     var listsRes = await graphFetch("/sites/"+siteId+"/lists/SteriTrackLists/items?expand=fields&$top=100");
     var checksRes = await graphFetch("/sites/"+siteId+"/lists/SteriTrackDailyChecks/items?expand=fields&$top=1000");
 
+    if(oldVersion!==saveVersion||formOpen()||blocked)return;
     loadItemIds = {}; batchItemIds = {}; packItemIds = {}; listItemIds = {}; checkItemIds = {};
     var loads = (loadsRes.value||[]).map(function(item){
       var l = fieldsToWasherLoad(item.fields, item.id);
-      loadItemIds[l.id] = item.id;
+      l._tag=item.eTag; loadItemIds[l.id] = item.id;
       return l;
     });
     var batches = (batchesRes.value||[]).map(function(item){
       var b = fieldsToSterBatch(item.fields, item.id);
-      batchItemIds[b.id] = item.id;
+      b._tag=item.eTag; batchItemIds[b.id] = item.id;
       return b;
     });
     var packs = (packsRes.value||[]).map(function(item){
       var p = fieldsToPack(item.fields, item.id);
-      packItemIds[p.id] = item.id;
+      p._tag=item.eTag; packItemIds[p.id] = item.id;
       return p;
     });
     var listsObj = Object.assign({}, DEFAULT_LISTS);
@@ -418,10 +455,14 @@
       return c;
     });
 
+    if(busy || state.openLoadId || state.openBatchId || state.confirming)return;
     state.washerLoads = loads.sort(function(a,b){ return (b.createdAt||"").localeCompare(a.createdAt||""); });
     state.sterBatches = batches.sort(function(a,b){ return (b.createdAt||"").localeCompare(a.createdAt||""); });
     state.packs = packs;
-    state.lists = listsObj;
+    listsObj.washerPrograms=APPROVED.slice();
+    listsObj.checkTypes=[...new Set([...DEFAULT_LISTS.checkTypes,...listsObj.checkTypes.filter(v=>!v.includes('AXCP120'))])];
+    check(Array.isArray(listsObj.equipmentSources)&&listsObj.equipmentSources.length===6,'Equipment configuration missing');
+    serial=listsObj.equipmentSources[3];prefix=listsObj.equipmentSources[4];state.lists=listsObj;
     state.checks = checks.sort(function(a,b){ return (b.checkDate||"").localeCompare(a.checkDate||""); });
   }
 
@@ -429,18 +470,18 @@
     var res = await graphFetch("/sites/"+siteId+"/lists/SteriTrackLoads/items", {
       method: "POST", body: JSON.stringify({fields: washerLoadToFields(load)}),
     });
-    loadItemIds[load.id] = res.id;
+    savedRow(res,load);loadItemIds[load.id] = res.id;
     for(var i=0;i<packs.length;i++){
       var p = packs[i];
       var pres = await graphFetch("/sites/"+siteId+"/lists/SteriTrackPacks/items", {
         method: "POST", body: JSON.stringify({fields: packToFields(p)}),
       });
-      packItemIds[p.id] = pres.id;
+      savedRow(pres,p);packItemIds[p.id] = pres.id;
     }
   }
   async function updateWasherLoadRemote(load){
     var itemId = loadItemIds[load.id];
-    if(!itemId) return;
+    if(!itemId) throw Error('Record has not finished saving. Check SharePoint before proceeding.');
     await graphFetch("/sites/"+siteId+"/lists/SteriTrackLoads/items/"+itemId+"/fields", {
       method: "PATCH", body: JSON.stringify(washerLoadToFields(load)),
     });
@@ -449,18 +490,18 @@
     var res = await graphFetch("/sites/"+siteId+"/lists/SteriTrackSterBatches/items", {
       method: "POST", body: JSON.stringify({fields: sterBatchToFields(batch)}),
     });
-    batchItemIds[batch.id] = res.id;
+    savedRow(res,batch);batchItemIds[batch.id] = res.id;
   }
   async function updateSterBatchRemote(batch){
     var itemId = batchItemIds[batch.id];
-    if(!itemId) return;
+    if(!itemId) throw Error('Record has not finished saving. Check SharePoint before proceeding.');
     await graphFetch("/sites/"+siteId+"/lists/SteriTrackSterBatches/items/"+itemId+"/fields", {
       method: "PATCH", body: JSON.stringify(sterBatchToFields(batch)),
     });
   }
   async function updatePackRemote(pack){
     var itemId = packItemIds[pack.id];
-    if(!itemId) return;
+    if(!itemId) throw Error('Record has not finished saving. Check SharePoint before proceeding.');
     await graphFetch("/sites/"+siteId+"/lists/SteriTrackPacks/items/"+itemId+"/fields", {
       method: "PATCH", body: JSON.stringify(packToFields(pack)),
     });
@@ -539,12 +580,12 @@
   function nextLoadId(){
     var stamp = todayStamp();
     var todays = state.washerLoads.filter(function(l){ return l.id.indexOf(stamp) !== -1; });
-    return "W-" + stamp + "-" + String(todays.length+1).padStart(2,"0");
+    return "W-" + stamp + "-" + uid().slice(0,8).toUpperCase();
   }
   function nextBatchId(){
     var stamp = todayStamp();
     var todays = state.sterBatches.filter(function(b){ return b.id.indexOf(stamp) !== -1; });
-    return "S-" + stamp + "-" + String(todays.length+1).padStart(2,"0");
+    return "S-" + stamp + "-" + uid().slice(0,8).toUpperCase();
   }
   function nextCheckId(){
     var stamp = todayStamp();
@@ -584,6 +625,396 @@
   }
 
   // ---------- render ----------
+// MoleSpot Thed adapter. Read text only. Never inject the supplied HTML into the DOM.
+let serial="",prefix=""; const programs={217:'Standard',221:'Fast',220:'Intense'};
+const reports=new Map(), conflicts=new Set();
+let folder=null, issue='', loading=false, busy=false, seenCount=0;
+const watched=new Map();
+function check(ok,msg){if(!ok) throw new Error(msg);}
+function parseThed(raw){
+  const tags=Array.from(raw.matchAll(/<!--([\s\S]*?)-->/g),m=>Object.fromEntries(
+      Array.from(m[1].matchAll(/(\w+)="([^"]*)"/g),x=>[x[1],x[2]])));
+  function one(k){let a=tags.filter(x=>x[k]);check(a.length===1,'Missing or repeated '+k);return a[0][k];}
+  function val(k){const x=tags.filter(t=>t[k]).map(t=>t[k]);check(x.length&&new Set(x).size===1,'Inconsistent '+k);return x[0];}
+  const plain=raw.replace(/<!--[\s\S]*?-->/g,' ').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
+  check(raw.length<250000 && /<\/html>\s*$/i.test(raw) && one('DataRev')==='0001' && one('DeviceModel')==='RID-300TT' &&
+    one('DeviceSW')==='005.074' && parseInt(one('DeviceSN'),16)===+serial && plain.includes('Serial number: '+serial+' '),'Check washer, firmware or file format');
+  const control=one('Original_Data_Control_Code');
+  check(/^[A-F0-9]{16}$/.test(control),'Missing control code');
+  const no=val('CycleCounter').padStart(5,'0'), tracking=val('CycleTrackingCode'), code=parseInt(val('CycleID'),16), program=val('CycleName');
+  check(/^\d{5}$/.test(no)&&tracking===prefix+no && plain.includes('Tracking #: '+tracking) &&
+    plain.includes('Cycle number: '+no+' ') && programs[code]===program && plain.includes('Cycle ID: '+code+' ') &&
+    plain.includes('Cycle name: '+program+' '),'Check number, program and tracking');
+  const start=one('StartTimeUTC'),launch=one('LaunchTimeUTC'),end=one('EndTimeUTC');
+  check(Date.parse(start)>=Date.parse(launch)&&Date.parse(end)>Date.parse(start)&&Date.parse(one('EndLogTimeUTC'))>=Date.parse(end),'Check timestamps');
+  const complete=one('CycleResult')==='Cycle completed', stopped=one('CycleResult')==='Cycle not completed';
+  check(complete? one('CycleResultId')==='0F'&&plain.includes('Cycle completed')&&!/FailureCode|Cycle Stopped|not completed/i.test(raw)
+    : stopped&&one('CycleResultId')==='0E'&&plain.includes('Cycle not completed'),'Ambiguous cycle result');
+  const r={serial,no,tracking,control,program,code,complete,launch,start,end,local:one('StartTime'),localEnd:one('EndTime'),software:one('DeviceSW')};
+  if(!complete){r.error='E'+parseInt(one('FailureCode'),16);r.at=one('FailureTime');r.phase=one('PhaseName');return r;}
+  function num(v){check(typeof v==='string'&&/^\d+(\.\d+)?$/.test(v)&&Number.isFinite(+v),'Missing measurement');return +v;}
+  function step(p,k,unit,which='Verify'){
+    const a=tags.filter(x=>x.PhaseID===p&&x.SubPhaseName===k);
+    check(a.length===1&&a[0]['SubPhase'+which+'Unit']===unit,'Check '+k);
+    return num(a[0]['SubPhase'+which+'Value']);
+  }
+  const th=tags.filter(x=>x.SummaryReferenceId==='0038');
+  check(th.length===1&&th[0].MinTcUnit==='°C'&&th[0].MaxTcUnit==='°C','Check thermal summary');
+  Object.assign(r,{a0:num(one('A0value')),min:num(th[0].MinTcValue),max:num(th[0].MaxTcValue),
+    target:step('0038','Heating','°C','Target'),hold:step('0038','Hol. time','s'),wash:step('0035','Hol. time','s'),
+    dry:step('0039','Dry. time','s'),det:step('0035','Det. inj.','ml'),detTarget:step('0035','Det. inj.','ml','Target'),rinse:step('0038','Rin. inj.','ml')});
+  check(plain.includes('A0: '+r.a0+' ')&&r.min<=r.max&&r.a0>0&&r.hold>0,'Review thermal results');
+  return r;
+}
+const readReports=openReports;
+async function scan(){
+ if(!folder||loading||busy||formOpen())return;
+ loading=true;
+ try{
+  let batch=[];
+  async function walk(dir,level){
+   for await(const [name,entry] of dir.entries()){
+    if(entry.kind==='directory'&&level<3&&/^(?:\d{4}-\d\d|RID-300TT[ _].+|\d\d_\d{4}|[a-f0-9]{64}|Thed|Euroklav)$/i.test(name))await walk(entry,level+1);
+    if(entry.kind==='file'&&fileType(name)){
+     const f=await entry.getFile(),id=f.name+'|'+f.lastModified+'|'+f.size;
+     if(!watched.has(id)||problems.has(f.name)){batch.push(f);watched.set(id,1);}
+    }
+   }
+  }
+  await walk(folder,0);if(batch.length)await readReports(batch);
+ }catch(e){issue='Folder scan paused. '+e.message;folder=null;if(!state.openLoadId&&!state.confirming)render();}
+ finally{loading=false;}
+}
+function linked(r){return state.washerLoads.find(l=>l.thedKey===r.tracking || (l.program||'').startsWith('Thed ') && +l.cycleNo===+r.no);}
+function meta(r){
+ const cells=r.complete?[['Thermal Tc',r.min+'–'+r.max+' °C'],['Target / hold',r.target+' °C · '+r.hold+' s'],['A₀',r.a0],
+ ['Detergent',r.det+' ml / '+r.detTarget+' target'],['Rinse aid',r.rinse+' ml'],['Drying',r.dry+' s']]:
+ [['Stopped',r.error],['Phase',r.phase],['Time',r.at.slice(-8)]];
+ return '<div class="tmeta">'+cells.map(c=>'<div>'+esc(c[0])+'<b>'+esc(c[1])+'</b></div>').join('')+'</div>'+
+ '<div class="tsub">'+esc(r.tracking)+' · Program ID '+esc(r.code)+' · '+esc(r.local)+' – '+esc(r.localEnd.slice(-8))+'<br>Report control code '+esc(r.control)+'</div>';
+}
+function fileButtons(){return '<label class="tbutton">Open reports<input hidden type="file" multiple id="t-files" accept=".htm,.html,.pro"></label>'+
+ (window.showDirectoryPicker?'<button class="tbutton" id="t-watch">'+(folder?'Stop watching':'Watch folder')+'</button>':'');}
+function bindInbox(){
+ const file=document.getElementById('t-files'), watch=document.getElementById('t-watch');
+ if(file)file.onchange=()=>readReports(Array.from(file.files));
+ if(watch)watch.onclick=async()=>{
+   if(folder){folder=null;return render();}
+   try{folder=await window.showDirectoryPicker({mode:'read'});watched.clear();await scan();render();}
+   catch(e){if(e.name!=='AbortError'){issue=e.message;render();}}
+ };
+}
+setInterval(scan,20000);
+function fits(l,r){
+ return !!r&&!conflicts.has(r.tracking)&&!linked(r)&&l.program==='Thed '+r.program&&
+ Math.min(...[r.start,r.launch].map(t=>Math.abs(Date.parse(t)-Date.parse(l.startTime))))<=600000&&
+ (DEMO||(+r.no>9&&Date.parse(r.end)<Date.now()+60000));
+}
+function washReview(load){
+ const matches=[...reports.values()].filter(r=>fits(load,r));
+ const r=matches.find(r=>r.tracking===detailDraft.ref);
+ const d=detailDraft;
+ return '<div class="tcard"><b>Match the Thed report</b><p class="tsub">Check the machine, time, program and physical load. Exclude tests and empty runs. '+esc(syncErr||syncNote)+'</p>'+
+ '<select class="input" id="t-match"><option value="">'+(matches.length?'Choose the matching cycle':'No matching report yet')+'</option>'+
+ matches.map(x=>'<option value="'+esc(x.tracking)+'" '+(r===x?'selected':'')+'>WC'+esc(x.no)+' · '+esc(x.local.slice(-8))+' · '+(x.complete?'Completed':'Stopped')+'</option>').join('')+'</select>'+
+ (r?meta(r)+traceLink(r.sha):'<p class="tsub">Only unused reports for this program within 10 minutes of the recorded start are suggested. Check the original if missing. Use Refresh after a new report arrives.</p>')+
+ '<div class="tbar"><label class="tbutton">Open .htm<input id="wr-file" hidden type="file" accept=".htm,.html"></label><button class="tbutton" id="wr-refresh">Refresh</button></div>'+
+ (issue?'<p class="warn-text">'+esc(issue)+'</p>':'')+
+ (r&&!r.complete?'<p class="alert-box">Incomplete cycle. Do not proceed. Record a quarantine for the affected load.</p>':'')+
+ (!r&&APPROVED.includes(load.program)?'<label class="checkbox-row"><input type="checkbox" id="wr-manual" '+(d.manual?'checked':'')+'>Manual fallback only after checking the original machine report</label>':'')+
+ (!r&&d.manual?'<input id="wr-cycleno" class="input" placeholder="Cycle number, e.g. 00010" inputmode="numeric" maxlength="5" value="'+esc(d.no||'')+'">':'')+
+ '<label class="field-label">Reviewed by</label><select class="input" id="wr-user"><option value="">Select reviewer</option>'+state.lists.operators.map(v=>'<option '+(d.user===v?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>'+
+ ((r&&r.complete)||(!r&&d.manual)?'<label class="checkbox-row"><input type="checkbox" id="wr-review">I verified this load, the complete report, approved limits and instrument inspection.</label><button class="btn btn-success" id="wr-pass" disabled>Confirm wash</button>':'')+
+ '<p class="field-label">Failure or unresolved load</p><input class="input" placeholder="Reason for quarantine" id="wf-reason" value="'+esc(d.failReason||'')+'"><button class="btn btn-danger" id="wf-quarantine" disabled>Quarantine load</button></div>';
+}
+function bindWash(load){
+ const d=detailDraft, el=id=>document.getElementById(id), select=el('t-match');
+ const r=reports.get(d.ref);
+ select.onchange=()=>{detailDraft={ref:select.value};render();};
+ el('wr-refresh').onclick=async()=>{await readCloud();if(state.openLoadId===load.id)render()};
+ el('wr-file').onchange=async e=>{await readReports(Array.from(e.target.files));if(state.openLoadId===load.id)render();};
+ if(el('wr-manual'))el('wr-manual').onchange=e=>{d.manual=e.target.checked;render();};
+ const pass=el('wr-pass'), fail=el('wf-quarantine');
+ function cycle(){return r?r.no:/^\d{1,5}$/.test(d.no||'')&&d.manual?d.no.padStart(5,'0'):'';}
+ function allowed(){
+  const n=cycle();
+  return !blocked&&d.user&&n&&+n>0&&!busy&&el('wr-review')?.checked&&
+    APPROVED.includes(load.program)&&(DEMO||+n>9)&&
+    (r?r.complete&&fits(load,r):d.manual&&!reports.has(prefix+n)&&!conflicts.has(prefix+n)&&!linked({no:n,tracking:prefix+n}));
+ }
+ function update(){
+  if(pass)pass.disabled=!allowed();
+  fail.disabled=busy||!d.user||!(d.failReason||'').trim()||!!(r&&!fits(load,r));
+ }
+ if(el('wr-cycleno'))el('wr-cycleno').oninput=e=>{d.no=e.target.value.trim();el('wr-review').checked=false;update();};
+ if(el('wr-review'))el('wr-review').onchange=update;
+ el('wr-user').onchange=e=>{d.user=e.target.value;update();};
+ el('wf-reason').oninput=e=>{d.failReason=e.target.value;update();};
+ async function commit(ok){
+  if(busy||(ok?!allowed():fail.disabled))return;
+  const no=cycle(), key=r?r.tracking:no?prefix+no:null;
+  const reason=ok?'':'Washer cycle failed: '+(r?.error?r.error+' · ':'')+d.failReason.trim();
+  const report={source:r?'HTM':'Manual',reviewer:d.user,reviewed:new Date().toISOString(),report:r||null};
+  const next={...load,cycleNo:no||null,thedKey:key,thed:report,stage:ok?'done':'quarantined',result:ok?'pass':'fail',quarantineReason:reason,quarantinedAt:ok?null:report.reviewed};
+  busy=true;saveVersion++;root.inert=true;update();
+  try{
+   check(!r||fits(load,r),'Report no longer available for this wash');
+   check(!key||!linked({no,tracking:key}),'Cycle already linked. Review the records.');
+   if(!DEMO){
+    const itemId=loadItemIds[load.id];
+    check(itemId&&packsOf(load.id).length&&packsOf(load.id).every(p=>packItemIds[p.id]),'Wait for the load and packs to finish saving.');
+    const path='/sites/'+siteId+'/lists/SteriTrackLoads/items/'+itemId;
+    const row=await graphFetch(path+'?expand=fields');
+    check(row.fields.Stage==='washing'&&row.fields.Title===load.id&&row.eTag&&row.eTag===load._tag,'Reopen this wash. Stored state has changed.');
+    await graphFetch(path+'/fields',{method:'PATCH',headers:{'If-Match':row.eTag},body:JSON.stringify(washerLoadToFields(next))});
+    const saved=await graphFetch(path+'?expand=fields');
+    next._tag=saved.eTag;check(saved.fields.Stage===next.stage&&(!key||saved.fields.ThedKey===key)&&saved.fields.ThedReport===JSON.stringify(report),'Save could not be verified. Reconcile in SharePoint.');
+   }
+   Object.assign(load,next);
+   if(!ok){
+    for(const p of packsOf(load.id)){
+     Object.assign(p,{status:'quarantined',quarantineReason:reason,releaseTime:report.reviewed});
+     if(!DEMO)await changePack(p,{status:'quarantined',quarantineReason:reason,releaseTime:report.reviewed});
+    }
+   }
+   state.confirming=null;detailDraft={};markSync(true);
+  }catch(e){blocked=true;lastError=e.message+' Check SharePoint before continuing.';}
+  finally{busy=false;root.inert=false;render();}
+ }
+ if(pass)pass.onclick=()=>commit(true);
+ fail.onclick=()=>commit(false);update();
+}
+let saveVersion=0,blocked=false;
+async function guardedPatch(list,row,fields){
+  check(row&&row._itemId&&row._tag,'Refresh this record before proceeding.');
+  const path='/sites/'+siteId+'/lists/'+list+'/items/'+row._itemId;
+  await graphFetch(path+'/fields',{method:'PATCH',headers:{'If-Match':row._tag},body:JSON.stringify(fields)});
+  const saved=await graphFetch(path+'?expand=fields');
+  check(saved.fields.Title===row.id&&saved.eTag,'Could not confirm the saved reference');
+  for(const k of Object.keys(fields)){
+   if(!fields[k]||/Time$|Start$|At$/.test(k))continue;
+   check(String(saved.fields[k])===String(fields[k]),'SharePoint could not confirm '+k);
+  }
+  row._tag=saved.eTag;
+}
+async function persist(fn){
+ if(busy||blocked)return;
+ busy=true;saveVersion++;syncStatus='pending';renderSyncDot();root.inert=true;
+ try{await fn();markSync(true)}
+ catch(e){blocked=true;lastError='Check the affected load and its packs in SharePoint before continuing. '+e.message;syncStatus='bad'}
+ finally{busy=false;root.inert=false;render()}
+}
+function numberOK(b,v){
+ return /^\d{1,6}$/.test(v||'')&&Number(v)>0&&!state.sterBatches.some(other=>other.id!==b.id&&batchKey(other)===batchKey(b,v));
+}
+async function changeBatch(b,patch){
+ const next={...b,...patch};
+ await guardedPatch('SteriTrackSterBatches',b,sterBatchToFields(next));Object.assign(b,patch);
+ state.confirming=null;detailDraft={};
+}
+async function changePack(p,patch){
+ await guardedPatch('SteriTrackPacks',p,packToFields({...p,...patch}));Object.assign(p,patch);
+}
+function savedRow(r,o){
+ check(r.id&&r.eTag,'Created row could not be verified. Reload first.');
+ o._itemId=r.id;o._tag=r.eTag;
+}
+function euroLabel(b){return dayDisplay(localDay(b.startTime))+' · '+b.sterId+' · '+initialsOf(b.confirmedBy)}
+function manualNotice(l){
+ const r=reports.get(l.thedKey);
+ if(!r||l.thed?.report)return '';
+ return '<div class="tcard"><b>Reconcile manual entry</b>'+meta(r)+traceLink(r.sha)+
+ (canReconcile(l,r)?'<label class="checkbox-row"><input type="checkbox" id="lateConfirm"> I checked the original, time and source load.</label><button class="tbutton teal" id="lateSave" disabled>Attach Thed report</button>':'<p class="alert-box">Discrepancy. Review this load and all linked packs.</p>')+'</div>';
+}
+function canReconcile(l,r){return r&&l.thedKey===r.tracking&&l.result==='pass'&&r.complete&&!conflicts.has(r.tracking)&&l.program==='Thed '+r.program&&Math.min(...[r.start,r.launch].map(t=>Math.abs(Date.parse(t)-Date.parse(l.startTime))))<=600000}
+function manualBind(l){
+ const box=document.getElementById('lateConfirm'),go=document.getElementById('lateSave');
+ if(!go)return;
+ box.onchange=()=>go.disabled=!box.checked;
+ go.onclick=()=>persist(async()=>{
+  const report=reports.get(l.thedKey);
+  check(box.checked&&canReconcile(l,report),'Report discrepancy');
+  const thed={...l.thed,source:'Reconciled',report,linkedBy:activeAccount.username||activeAccount.name,linkedAt:new Date().toISOString()};
+  await guardedPatch('SteriTrackLoads',l,{ThedReport:JSON.stringify(thed)});l.thed=thed;
+ });
+}
+// Equipment reports stay in memory until an operator explicitly links a cycle.
+const euros=new Map(),EuroConflict=new Set(), cloudSeen=new Set(), sourceLinks=new Map(), problems=new Map();
+let allMonths=false,oldFiles=0,reading=false,syncNote='Waiting for OneDrive',syncErr='',reportPage='washer',which='All',shown=18,reportQ='',refreshAt=0;
+const cfg=()=>state.lists.equipmentSources||[];
+function localDay(iso){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Australia/Melbourne',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(iso))}
+const localClock=iso=>new Intl.DateTimeFormat('en-GB',{timeZone:'Australia/Melbourne',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date(iso));
+const dayDisplay=d=>d.split('-').reverse().join('/');
+function readEuro(s){
+ const one=re=>{const a=[...s.matchAll(re)];check(a.length===1,'Missing or repeated Euroklav field');return a[0][1].trim()};
+ check(s.length<80000&&/MELAG Euroklav 29V-S\s/.test(s),'Unknown steriliser');
+ const sn=one(/^SN *: *([^\r\n]+)/gm);
+ check(sn===cfg()[5],'Different steriliser');
+ const program=one(/^Program *: *([^\r\n]+)/gm), number=one(/^Batch number: *(\d+) *\r?$/gm);
+ const date=one(/^Date *: *(\d\d\.\d\d\.\d{4}) *\r?$/gm).split('.').reverse().join('-');
+ const start=one(/^Time *: *(\d\d:\d\d:\d\d) +\(Start\)/gm),end=one(/^Time *: *(\d\d:\d\d:\d\d) +\(End\)/gm);
+ check(+number>0&&new Date(date+'T'+start+'Z').toISOString().slice(0,19)===date+'T'+start&&/^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(end),'Invalid date, time or number');
+ const crc=one(/\bCRC: *(0x[\da-f]+) +MF +V[\w.]+\s*$/gi),vacuum=/vacuum test/i.test(program);
+ const complete=!vacuum&&/^ *PROGRAM SUCCESSFULLY COMPLETED! *\r?$/m.test(s)&&!/(abort|interrupted|warning|failure|stopped|unsuccessful|error|not successful)/i.test(s);
+ const detail=complete?['Temperature','Pressure','Steril. time'].map(k=>one(new RegExp('^'+k.replace('.','\\.')+' +: *([^\\r\\n]+)','gm'))):[];
+ const method=(s.match(/Program *:[^\r\n]+\r?\n +([^\r\n]+)/)||[])[1]||'';
+ return {sn,program,method:method.trim(),number,date,start,end,crc,complete,vacuum,detail,key:sn+'-'+date+'-'+Number(number)};
+}
+const batchKey=(b,no=b.sterId)=>no&&b.startTime?cfg()[5]+'-'+localDay(b.startTime)+'-'+Number(no):'';
+function fitsEuro(b,r){
+ if(!b||!r||r.vacuum||!r.complete||EuroConflict.has(r.key)||batchKey(b)!==r.key||b.result!=='pass'||b.stage==='quarantined')return false;
+ const norm=x=>x.toLowerCase().replace(/\s+/g,'');
+ return norm(r.program+r.method)===norm(b.program||'')&&Math.abs(Date.parse(r.date+'T'+r.start+'Z')-Date.parse(r.date+'T'+localClock(b.startTime)+'Z'))<=600000;
+}
+function euroState(b){
+ const k=batchKey(b),stored=b.euro?.report,r=euros.get(k)||stored;
+ if(!k)return ['Awaiting number',null];
+ if(state.sterBatches.filter(a=>batchKey(a)===k).length!==1||EuroConflict.has(k)||stored&&stored.sha!==r?.sha)return ['Conflict',r];
+ if(!r)return ['Awaiting USB import',null];
+ if(!fitsEuro(b,r))return ['Review',r];
+ return [stored?'Linked':'Check match',r];
+}
+function traceLink(k){
+ let l=sourceLinks.get(k);
+ return l?'<a class="tbutton filelink" href="'+esc(l)+'" target="_blank" rel="noopener noreferrer">Original in OneDrive ↗</a>':'';
+}
+function euroCard(r){
+ return '<div class="tmeta">'+[['Program',r.program+' '+r.method],['Started',dayDisplay(r.date)+' · '+r.start],['Ended',r.end],...r.detail.map((v,i)=>[['Temperature','Pressure','Sterilisation'][i],v])].map(([k,v])=>'<div>'+k+'<b>'+esc(v)+'</b></div>').join('')+'</div><div class="tsub">'+esc(r.sn+' · Batch '+r.number+' · '+r.crc)+'</div>'+traceLink(r.sha);
+}
+function euroDetail(b){
+ if(!b.sterId)return '';
+ const [status,r]=euroState(b);
+ return '<section class="tcard"><div class="tbar"><b>Euroklav record</b><span class="tstatus '+(status==='Linked'?'':'amber')+'">'+status+'</span></div>'+
+ (r?euroCard(r):'<p class="tsub">Record the number now. The report can be linked after the next USB import. This is an expected delay.</p>')+
+ (status==='Check match'?'<label class="checkbox-row"><input type="checkbox" id="matchOK"> I checked the date, batch number, time, program and result against the original.</label><button class="tbutton teal" disabled id="euroLink">Link report only</button>':
+ status==='Linked'?'<p class="tsub">Checked by '+esc(b.euro.reviewer)+' · '+esc(fmtTime(b.euro.reviewed))+'</p>':
+ /Review|Conflict/.test(status)?'<p class="alert-box">Check the original report and the batch record. No automatic change to the batch or packs.</p>':'')+'</section>';
+}
+function euroBind(b){
+ const go=document.getElementById('euroLink'),ok=document.getElementById('matchOK');
+ if(!go)return;
+ ok.onchange=()=>go.disabled=!ok.checked;
+ go.onclick=()=>persist(async()=>{
+   const [st,r]=euroState(b);
+   check(ok.checked&&st==='Check match','Match changed. Recheck this batch.');
+   const euro={reviewer:activeAccount.username||activeAccount.name,reviewed:new Date().toISOString(),report:r};
+   await guardedPatch('SteriTrackSterBatches',b,{EuroklavReport:JSON.stringify(euro),EuroklavKey:r.key});
+   b.euro=euro;b.euroKey=r.key;
+ });
+}
+async function decodeFile(name,bytes,origin=''){
+ check(bytes.byteLength>0&&bytes.byteLength<=250000,'Unexpected report size');
+ const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
+ let m=name.match(/_([0-9a-f]{64})_/i);
+ check((!origin||m)&&(!m||m[1].toUpperCase()===sha),'File hash differs from archive');
+ if(/\.pro$/i.test(name)){
+  const r=readEuro(new TextDecoder('windows-1252').decode(bytes));r.sha=sha;
+  if(euros.has(r.key)&&euros.get(r.key).sha!==sha){EuroConflict.add(r.key);throw Error('Conflicting Euroklav files for '+r.date+' batch '+r.number)}
+  euros.set(r.key,r);
+ }else{
+  const r=parseThed(new TextDecoder().decode(bytes));r.sha=sha;
+  if(reports.has(r.tracking)&&reports.get(r.tracking).sha!==sha){conflicts.add(r.tracking);throw Error('Conflicting washer files for '+r.tracking)}
+  reports.set(r.tracking,r);
+ }
+ if(origin)sourceLinks.set(sha,origin);
+ problems.delete(name);
+}
+const fileType=name=>/\.(?:html?|pro)$/i.test(name);
+async function openReports(files){
+ for(const file of files.filter(f=>fileType(f.name))){
+   try{check(file.size<250000,'Unexpected size');await decodeFile(file.name,await file.arrayBuffer())}
+   catch(e){problems.set(file.name,e.message)}
+ }
+ issue=problems.size?problems.size+' report(s) need review. '+[...problems.values()][0]:'';
+ if(!formOpen())render();
+}
+function formOpen(){return busy||state.openBatchId||state.openLoadId||state.showNew||state.showNewBatch||state.showNewCheck||state.confirming||state.addingField}
+async function readCloud(){
+ if(reading||busy)return;
+ reading=true;syncErr='';syncNote='Checking OneDrive…';
+ const note=()=>{let el=document.getElementById('cloudInfo');if(el)el.textContent=syncNote};
+ note();
+ try{
+ const [drive,wd,sd]=cfg();
+ check([drive,wd,sd].every(x=>/^[a-z0-9_!-]{10,150}$/i.test(x||'')),'Check the clinic equipment settings');
+ const tasks=[];
+ for(const id of [wd,sd]){
+   const path='/drives/'+drive+'/items/'+id;
+   const list=await graphFetch(path+'/children?$top=200&$select=id,name,size,eTag,webUrl');
+   if(id===sd)oldFiles=0;
+   const months=new Set([localDay(new Date()).slice(0,7),...state.sterBatches.map(b=>localDay(b.startTime).slice(0,7))]);
+   for(const f of list.value){
+    const month=f.name.match(/^(\d{2})_(\d{4})_/);
+    if(id===sd&&!allMonths&&month&&!months.has(month[2]+'-'+month[1])){oldFiles++;continue}
+    if(!(id===wd?/\.html?$/i:/\.pro$/i).test(f.name)||cloudSeen.has(f.id+f.eTag))continue;
+    tasks.push(async()=>{
+     try{
+      check(f.size>0&&f.size<=250000,'Unexpected size');
+      const url=new URL(f.webUrl);
+      check(url.protocol==='https:'&&url.hostname==='molespot-my.sharepoint.com','Unexpected report link');
+      const g=await graphFetch('/drives/'+drive+'/items/'+encodeURIComponent(f.id)+'?$select=id,eTag,@microsoft.graph.downloadUrl');
+      const temp=new URL(g['@microsoft.graph.downloadUrl']);
+      check(temp.protocol==='https:'&&temp.hostname.endsWith('.sharepoint.com')&&g.eTag===f.eTag,'Check the updated file');
+      const res=await fetch(temp.href,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
+      check(res.ok,'Report download unavailable');
+      await decodeFile(f.name,await res.arrayBuffer(),f.webUrl);
+      cloudSeen.add(f.id+f.eTag);
+     }catch(e){problems.set(f.name,'Could not verify '+f.name.slice(-52));}
+    });
+   }
+ }
+ let total=tasks.length,count=0;
+ await Promise.all(Array.from({length:3},async()=>{while(tasks.length){
+   await tasks.shift()();count++;if(count%12===0){syncNote='Reading reports · '+count+' of '+total;note()}
+ }}));
+ syncNote='OneDrive checked at '+localClock(new Date());refreshAt=Date.now();
+ }catch(e){syncErr='OneDrive unavailable. Check your account and folder access, or open files directly.';syncNote='Sync incomplete'}
+ finally{reading=false;note();if(!formOpen()&&['thed','active'].includes(state.tab)&&!document.activeElement?.closest('#reportSearch'))render()}
+}
+function openReportsPanel(){
+ const batches=state.sterBatches.filter(b=>b.sterId);
+ const arr=[...reports.values()].sort((a,b)=>b.start.localeCompare(a.start));
+ const flags=arr.filter(r=>!r.complete||conflicts.has(r.tracking)).length;
+ const matching=batches.map(b=>[b,...euroState(b)]), seen=new Set(matching.map(x=>x[2]?.key));
+ const linkedCount=matching.filter(x=>x[1]==='Linked').length;
+ const pending=matching.filter(x=>x[1]==='Awaiting USB import').length;
+ const rows=reportPage==='washer'?arr.map(r=>{
+ const load=linked(r),bad=conflicts.has(r.tracking)||load?.thed?.report?.sha&&load.thed.report.sha!==r.sha;
+ const st=bad?'Conflict':!r.complete?'Stopped':load?(load.thed?.report?'Linked':'Manual'):Number(r.no)<=9?'Historical':r.program==='Standard'?'Available':'Other program';
+ return {title:'WC'+r.no,sub:r.program+' · '+r.local,st,find:r.tracking,
+ details:meta(r)+traceLink(r.sha)+(load?'<button class="tbutton" data-open-load="'+esc(load.id)+'">Open '+esc(load.id)+'</button>':'<p class="tsub">'+(st==='Available'?'Match this report in the open wash after checking the physical load.':'Review only. No load has been assigned.')+'</p>')};
+ }):[
+ ...matching.map(([b,st,r])=>({title:'Batch '+b.sterId,sub:dayDisplay(localDay(b.startTime))+' · '+b.program,st,find:b.id,details:(r?euroCard(r):'')+'<button class="tbutton" data-open-batch="'+esc(b.id)+'">Review '+esc(b.id)+'</button>'})),
+ ...[...euros.values()].filter(r=>!seen.has(r.key)).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start)).map(r=>({title:r.vacuum?'Vacuum test':'Batch '+r.number,sub:dayDisplay(r.date)+' · '+r.start+' · '+r.program,st:EuroConflict.has(r.key)?'Conflict':r.vacuum?'Test':!r.complete?'Review':'Unassigned',details:euroCard(r)}))];
+ const pick=rows.filter(x=>(which==='All'||x.st===which)&&(!reportQ||[x.title,x.sub,x.find].join(' ').toLowerCase().includes(reportQ.toLowerCase())));
+ const btn=(id,label)=>'<button class="pick '+(reportPage===id?'chosen':'')+'" data-source="'+id+'">'+label+'</button>';
+ const stats=reportPage==='washer'?[[arr.length,'Reports'],[arr.filter(r=>linked(r)?.thed?.report).length,'Linked'],[flags,'Stopped or conflicting']]:[[euros.size,'Reports'],[linkedCount,'Linked'],[pending,'Awaiting USB import']];
+ return '<section class="thead"><div class="eyebrow">Equipment records</div><h2>Cycle reports</h2><div class="switch">'+btn('washer','Thed')+btn('euro','Euroklav')+'</div><div class="stats">'+stats.map(([n,s])=>'<div><b>'+n+'</b>'+s+'</div>').join('')+'</div><div class="tbar"><button class="tbutton teal" id="refreshCloud" '+(reading?'disabled':'')+'>Check OneDrive</button>'+fileButtons()+'</div><p class="tsub" id="cloudInfo">'+esc(syncNote)+'</p>'+
+ (folder?'<p class="tsub">Watching the chosen local folder while this window is open.</p>':'')+
+ (syncErr?'<p class="warn-text">'+esc(syncErr)+'</p>':'')+
+ (problems.size?'<details class="alert-box"><summary>'+problems.size+' files need review</summary>'+[...problems].slice(0,25).map(([k,v])=>'<p>'+esc(k.slice(-52))+' · '+esc(v)+'</p>').join('')+'</details>':'')+
+ '<p>'+(reportPage==='washer'?'Start the wash in SteriTrack. Review the matching Standard report before confirming. Commissioning cycles are for reference.':'USB only · Enter the number on the Euroklav screen on the day. Reports become available after the next USB import, which may be weeks later. Check suggested matches against the original before linking. Linking never releases a pack.')+'</p>'+
+ (reportPage==='euro'&&oldFiles?'<p class="tsub">Checking this month and months with recorded batches. '+oldFiles+' earlier files are available.</p><button class="tbutton" id="older" '+(reading?'disabled':'')+'>Read earlier USB files</button>':'')+
+ '<div class="tools"><form id="reportSearch"><input class="input" type="search" placeholder="Find a cycle or date" aria-label="Find a cycle or date" value="'+esc(reportQ)+'"><button class="tbutton">Find</button></form><select class="input" id="filterReports" aria-label="Filter reports by status">'+[...new Set(['All',which,...rows.map(x=>x.st)])].map(v=>'<option '+(v===which?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></div></section>'+
+ pick.slice(0,shown).map(x=>'<details class="tcard"><summary><span><b class="mono">'+esc(x.title)+'</b><br><small>'+esc(x.sub)+'</small></span><span class="tstatus '+(/Review|Conflict|Stopped/.test(x.st)?'tred':x.st==='Linked'?'':'amber')+'">'+esc(x.st)+'</span></summary>'+x.details+'</details>').join('')+
+ (!pick.length?'<div class="tcard tsub">No matching reports. Check the selected folder and filters.</div>':'')+
+ (pick.length>shown?'<button class="tbutton" id="moreReports">Show more · '+(pick.length-shown)+' remaining</button>':'');
+}
+function reportEvents(){
+ const by=id=>document.getElementById(id);
+ if(!by('filterReports'))return;
+ document.querySelectorAll('[data-source]').forEach(el=>el.onclick=()=>{reportPage=el.dataset.source;shown=18;which='All';reportQ='';render()});
+ by('filterReports').onchange=e=>{which=e.target.value;shown=18;render()};
+ by('reportSearch').onsubmit=e=>{e.preventDefault();reportQ=e.currentTarget.querySelector('input').value.trim();shown=18;render()};
+ if(by('older'))by('older').onclick=()=>{allMonths=true;readCloud()};
+ by('refreshCloud').onclick=()=>readCloud();
+ if(by('moreReports'))by('moreReports').onclick=()=>{shown+=30;render()};
+}
+function alertReview(){
+ const issues=state.sterBatches.filter(b=>/Review|Conflict|Check match/.test(euroState(b)[0])).length;
+ return '<div class="syncLine"><span id="cloudInfo">'+esc(syncErr||syncNote)+'</span><button id="activeReports">'+(issues?issues+' to review':'Reports')+' →</button></div>';
+}
+
   var root = document.getElementById("app");
 
   function render(){
@@ -593,15 +1024,18 @@
 
     var html = '';
     html += headerHTML(activeCount);
+    html+='<div class="tnote">Thed Standard &nbsp; · &nbsp; Euroklav 29 V-S &nbsp; · &nbsp; Setup review</div>';
+    if(blocked){root.innerHTML='<div class="content"><div class="alert-box"><h2>Save needs review</h2><p>'+esc(lastError)+'</p><button class="tbutton" id="resync">Reload saved records</button></div></div>';document.getElementById('resync').onclick=()=>location.reload();return}
     if(syncStatus === "bad" && lastError){
       html += '<div class="sync-error-banner" id="sync-error-banner">'+
-        '<strong>⚠ Last save failed — nothing lost locally, but this hasn\'t saved to SharePoint yet:</strong><br>'+
+        '<strong>⚠ Sync issue. Check the saved records before continuing.</strong><br>'+
         '<span class="mono" style="font-size:12px; word-break:break-word;">'+esc(lastError)+'</span>'+
         '<button id="dismiss-error" style="display:block; margin-top:8px; font-size:12px; background:none; border:none; color:var(--alert); text-decoration:underline; padding:0;">Dismiss</button>'+
       '</div>';
     }
     html += '<div class="content">';
-    if(state.tab === "active"){
+    if(state.tab==="thed"){html+=openReportsPanel();}else if(state.tab === "active"){
+      html+=alertReview();
       if(activeCount === 0) html += emptyStateHTML();
       else {
         html += activeLoads.map(function(l){ return loadCardHTML(l); }).join("");
@@ -627,7 +1061,8 @@
     html += '</div>';
 
     root.innerHTML = html;
-    bindHeaderEvents();
+    bindHeaderEvents();bindInbox();reportEvents();
+    const open=document.getElementById('activeReports');if(open)open.onclick=()=>{state.tab='thed';render()};
     bindCardEvents();
 
     var overlayHost = document.createElement("div");
@@ -641,8 +1076,8 @@
     if(state.showNew) bindNewLoadEvents();
     if(state.showNewBatch) bindNewBatchEvents();
     if(state.showNewCheck) bindNewCheckEvents();
-    if(state.openLoadId) bindLoadDetailEvents();
-    if(state.openBatchId) bindBatchDetailEvents();
+    if(state.openLoadId){bindLoadDetailEvents();manualBind(findLoad(state.openLoadId))}
+    if(state.openBatchId){bindBatchDetailEvents();euroBind(findBatch(state.openBatchId))}
   }
 
   function headerHTML(activeCount){
@@ -659,10 +1094,11 @@
         '<button class="btn-new" id="btn-new-load">'+newLabel+'</button>'+
       '</div>'+
       '<div class="tabs">'+
-        '<button class="tab '+(state.tab==="active"?"active":"")+'" data-tab="active">In progress ('+activeCount+')</button>'+
-        '<button class="tab '+(state.tab==="pool"?"active":"")+'" data-tab="pool">Ready to sterilise ('+poolCount+')</button>'+
+        '<button class="tab '+(state.tab==="active"?"active":"")+'" data-tab="active">Active ('+activeCount+')</button>'+
+        '<button class="tab '+(state.tab==="pool"?"active":"")+'" data-tab="pool">Ready ('+poolCount+')</button>'+
+        '<button class="tab '+(state.tab==="thed"?"active":"")+'" data-tab="thed">Reports</button>'+
         '<button class="tab '+(state.tab==="history"?"active":"")+'" data-tab="history">History</button>'+
-        '<button class="tab '+(state.tab==="checks"?"active":"")+'" data-tab="checks">Daily Checks</button>'+
+        '<button class="tab '+(state.tab==="checks"?"active":"")+'" data-tab="checks">Checks</button>'+
       '</div>'+
     '</div>';
   }
@@ -672,7 +1108,7 @@
   }
   function bindHeaderEvents(){
     document.getElementById("btn-new-load").onclick = function(){
-      if(state.tab === "checks"){ state.showNewCheck = true; } else { state.showNew = true; }
+      if(state.tab === "checks"){ state.showNewCheck = true; } else { state.tab='active';state.showNew = true; }
       render();
     };
     Array.prototype.forEach.call(document.querySelectorAll(".tab"), function(btn){
@@ -691,7 +1127,7 @@
     return '<div class="empty">'+
       '<div class="empty-icon">💧</div>'+
       '<div class="empty-title display">Nothing in progress</div>'+
-      '<div class="empty-sub">Start a new washer load to begin tracking a batch of instruments.</div>'+
+      '<div class="empty-sub">Record the sets when the Thed starts. Review its report before assigning packs to the Euroklav.</div>'+
       '<button class="btn btn-primary" style="display:inline-flex; flex:none;" id="btn-empty-new">+ Start a wash load</button>'+
     '</div>';
   }
@@ -702,7 +1138,7 @@
     var names = packs.map(function(p){return p.name;});
     var summary = names.length===0 ? "No packs added" : names.length<=2 ? names.join(", ") : names.slice(0,2).join(", ")+" +"+(names.length-2)+" more";
     return '<button class="card" data-open-load="'+l.id+'">'+
-      '<div class="card-top"><div class="card-id mono">💧 '+esc(l.id)+'</div>'+
+      '<div class="card-top"><div class="card-id mono">💧 '+esc(l.id)+(l.cycleNo?' · WC'+esc(l.cycleNo):'')+'</div>'+
       '<span class="badge badge-'+status.tone+'">'+esc(status.label)+'</span></div>'+
       '<div class="card-contents">'+esc(summary)+' <span style="color:var(--faint); font-weight:400;">('+packs.length+' pack'+(packs.length===1?'':'s')+')</span></div>'+
       '<div class="card-meta"><span>👤 '+esc(l.operator||"—")+'</span><span>🕒 '+fmtTime(l.createdAt)+'</span></div>'+
@@ -750,7 +1186,7 @@
       };
     });
     var startBatchBtn = document.getElementById("btn-start-batch");
-    if(startBatchBtn) startBatchBtn.onclick = function(){ state.showNewBatch = true; render(); };
+    if(startBatchBtn) startBatchBtn.onclick = function(){ state.showNewBatch = true;detailDraft={};render(); };
     // History
     var monthInput = document.getElementById("month-input");
     if(monthInput) monthInput.onchange = function(){ state.exportMonth = monthInput.value; render(); };
@@ -796,7 +1232,7 @@
       var cb = Number(groups[b].load && groups[b].load.cycleNo) || 0;
       return ca - cb;
     });
-    var html = '<div class="hint">Match the cycle number written on the pouch to a group below, then select which packs are going into the steriliser now.</div>';
+    var html = '<div class="hint">Keep wash groups separate. Select only the packs going into this Euroklav batch. If mixing washes, keep the WC reference on each pack.</div>';
     order.forEach(function(key){
       var g = groups[key];
       var cycleLabel = g.load && g.load.cycleNo ? g.load.cycleNo : "—";
@@ -816,7 +1252,7 @@
       });
       html += '</div>';
     });
-    html += '<div class="btn-row" style="margin-top:12px;"><button class="btn btn-primary" id="btn-start-batch" '+(selectedCount>0?"":"disabled")+'>🧪 Start steriliser batch ('+selectedCount+' selected)</button></div>';
+    html += '<div class="btn-row" style="margin-top:12px;"><button class="btn btn-primary" id="btn-start-batch" '+(selectedCount>0?"":"disabled")+'>Record steriliser start batch ('+selectedCount+' selected)</button></div>';
     return html;
   }
 
@@ -840,7 +1276,7 @@
       if(dates.length===0) dates=[l.quarantinedAt||l.createdAt];
       if(!dates.some(function(d){return monthKey(d)===state.exportMonth;})) return;
       var names = packsOf(l.id).map(function(p){return p.name;}).join(" ");
-      if(q && (l.id+" "+names+" "+l.operator).toLowerCase().indexOf(q)===-1) return;
+      if(q && (l.id+" "+names+" "+l.operator+" WC"+l.cycleNo+" "+(l.thedKey||"")+" "+(l.program||"")).toLowerCase().indexOf(q)===-1) return;
       items.push({sortKey:l.createdAt, html: histLoadCardHTML(l)});
     });
     histBatches.forEach(function(b){
@@ -848,7 +1284,7 @@
       if(dates.length===0) dates=[b.quarantinedAt||b.createdAt];
       if(!dates.some(function(d){return monthKey(d)===state.exportMonth;})) return;
       var names = packsInBatch(b.id).map(function(p){return p.name;}).join(" ");
-      if(q && (b.id+" "+(b.sterId||"")+" "+names).toLowerCase().indexOf(q)===-1) return;
+      if(q && (b.id+" "+(b.sterId||"")+" "+names+" "+packsInBatch(b.id).map(p=>composePackLabel(p,b)).join(" ")).toLowerCase().indexOf(q)===-1) return;
       items.push({sortKey:b.createdAt, html: histBatchCardHTML(b)});
     });
     items.sort(function(a,z){ return (z.sortKey||"").localeCompare(a.sortKey||""); });
@@ -860,7 +1296,7 @@
     var names = packs.map(function(p){return p.name;});
     var summary = names.length<=2 ? names.join(", ") : names.slice(0,2).join(", ")+" +"+(names.length-2)+" more";
     return '<button class="card" data-hist-open-load="'+l.id+'">'+
-      '<div class="card-top"><div class="card-id mono">💧 '+esc(l.id)+'</div>'+
+      '<div class="card-top"><div class="card-id mono">💧 '+esc(l.id)+(l.cycleNo?' · WC'+esc(l.cycleNo):'')+'</div>'+
       '<span class="badge badge-'+status.tone+'">'+esc(status.label)+'</span></div>'+
       '<div class="card-contents">'+esc(summary)+' <span style="color:var(--faint); font-weight:400;">('+packs.length+' pack'+(packs.length===1?'':'s')+')</span></div>'+
       '<div class="card-meta"><span>👤 '+esc(l.operator||"—")+'</span><span>🕒 '+fmtTime(l.createdAt)+'</span></div>'+
@@ -894,7 +1330,7 @@
         pack: p.name, status: p.status, class1: p.class1||"",
         operator: load?(load.operator||""):"", releaser: p.releaser||"",
         washerProgram: load?(load.program||""):"", sterProgram: batch?(batch.program||""):"",
-        when: fmtTime(when), reason: p.quarantineReason||"",
+        tracking:load?.thed?.report?.tracking||"",label:batch?.sterId?composePackLabel(p,batch):"",when: fmtTime(when), reason: p.quarantineReason||"",
       });
     });
     rows.sort(function(a,b){ return a.loadId.localeCompare(b.loadId); });
@@ -902,12 +1338,12 @@
   }
   function exportExcel(){
     var rows = monthExportRows();
-    var headers = ["Washer Load ID","Washer Cycle No.","Steriliser Batch ID","Steriliser Batch No.","Pack Name","Pack Status","Class 1 Indicator","Operator","Releaser","Washer Program","Steriliser Program","Date/Time","Quarantine Reason"];
+    var headers = ["Washer Load ID","Washer Cycle No.","Steriliser Batch ID","Steriliser Batch No.","Pack Name","Pack Status","Class 1 Indicator","Operator","Releaser","Washer Program","Steriliser Program","Date/Time","Quarantine Reason","Thed tracking","Pouch reference"];
     var data = [headers].concat(rows.map(function(r){
-      return [r.loadId, r.washerCycleNo, r.batchId, r.sterId, r.pack, r.status, r.class1, r.operator, r.releaser, r.washerProgram, r.sterProgram, r.when, r.reason];
+      return [r.loadId, r.washerCycleNo, r.batchId, r.sterId, r.pack, r.status, r.class1, r.operator, r.releaser, r.washerProgram, r.sterProgram, r.when, r.reason,r.tracking,r.label];
     }));
     var ws = XLSX.utils.aoa_to_sheet(data);
-    ws["!cols"] = [{wch:16},{wch:14},{wch:16},{wch:14},{wch:22},{wch:16},{wch:12},{wch:14},{wch:14},{wch:22},{wch:22},{wch:16},{wch:28}];
+    ws["!cols"] = [{wch:16},{wch:14},{wch:16},{wch:14},{wch:22},{wch:16},{wch:12},{wch:14},{wch:14},{wch:22},{wch:22},{wch:16},{wch:28},{wch:21},{wch:27}];
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Reprocessing Log");
     XLSX.writeFile(wb, "MoleSpot-SteriTrack-"+state.exportMonth+".xlsx");
@@ -988,7 +1424,7 @@
   }
   function newCheckSheetHTML(){
     var d = newCheckDraft;
-    var needsNotes = d.result === "Fail";
+    var needsNotes = d.result === "Fail" || /conductivity|efficacy/i.test(d.checkType);
     var canSave = d.date && d.checkType && d.result && d.operator && (!needsNotes || (d.notes||"").trim());
     return '<div class="overlay" id="new-check-overlay"><div class="sheet">'+
       '<div class="sheet-header"><div class="sheet-title display">New daily check</div><button class="sheet-close" id="new-check-close">✕</button></div>'+
@@ -997,7 +1433,7 @@
         comboFieldHTML("nc-type", "Check type", d.checkType, state.lists.checkTypes, "Select check type…")+
         '<div class="field"><span class="field-label">Result</span>'+ynRowHTML("nc-result", d.result, ["Pass","Fail"])+'</div>'+
         comboFieldHTML("nc-operator", "Operator", d.operator, state.lists.operators, "Select your name…")+
-        (needsNotes ? '<div class="field"><span class="field-label">Notes (required on a failed check)</span><input class="input" id="nc-notes" value="'+esc(d.notes||"")+'"></div>' : '')+
+        (needsNotes ? '<div class="field"><span class="field-label">Record measured value in µS/cm and sampling point, test details or reason for failure</span><input class="input" id="nc-notes" value="'+esc(d.notes||"")+'"></div>' : '')+
       '</div>'+
       '<div class="sheet-footer"><button class="btn btn-primary" id="new-check-save" '+(canSave?"":"disabled")+'>Save check</button></div>'+
     '</div></div>';
@@ -1018,7 +1454,8 @@
     bindYnRow("nc-result", function(v){ newCheckDraft.result=v; render(); });
     bindComboField("nc-operator", "operators", function(v){ newCheckDraft.operator=v; render(); }, render);
     var notesInput = document.getElementById("nc-notes");
-    if(notesInput) notesInput.oninput = function(){ newCheckDraft.notes = notesInput.value; };
+    if(notesInput) notesInput.oninput = function(){ newCheckDraft.notes = notesInput.value;
+      saveBtn.disabled=!(newCheckDraft.date&&newCheckDraft.checkType&&newCheckDraft.result&&newCheckDraft.operator&&notesInput.value.trim()); };
     var saveBtn = document.getElementById("new-check-save");
     if(saveBtn) saveBtn.onclick = function(){
       var check = {
@@ -1026,9 +1463,7 @@
         operator: newCheckDraft.operator, notes: newCheckDraft.notes||"",
         checkDate: new Date(newCheckDraft.date + "T" + new Date().toTimeString().slice(0,8)).toISOString(),
       };
-      state.checks = [check].concat(state.checks);
-      closeNewCheck();
-      createCheckRemote(check).then(function(){ markSync(true); }).catch(function(e){ console.error(e); markSync(false, e); });
+      persist(async()=>{await createCheckRemote(check);state.checks.unshift(check);closeNewCheck()});
     };
   }
 
@@ -1046,7 +1481,7 @@
     options.forEach(function(o){
       opts += '<option value="'+esc(o)+'" '+(o===value?"selected":"")+'>'+esc(o)+'</option>';
     });
-    opts += '<option value="__add__">+ Add new…</option>';
+    if(id!=="nl-program")opts += '<option value="__add__">+ Add new…</option>';
     return '<div class="field"><span class="field-label">'+esc(label)+'</span>'+
       '<select class="input" id="'+id+'">'+opts+'</select></div>';
   }
@@ -1088,7 +1523,7 @@
   }
 
   // ---------- New Washer Load sheet ----------
-  var newLoadDraft = { packs:[], operator:"", program:"", ppe:{} };
+  var newLoadDraft = { packs:[], operator:"", program:"Thed Standard", ppe:{} };
   function newLoadSheetHTML(){
     var allPpe = PPE_ITEMS.every(function(p){ return !!newLoadDraft.ppe[p]; });
     var canStart = newLoadDraft.packs.length > 0 && newLoadDraft.operator && newLoadDraft.program && allPpe;
@@ -1108,10 +1543,10 @@
         '<div style="margin-bottom:16px;">'+packPickerHTML("nl-pack-picker", state.lists.instrumentSets)+'</div>'+
         '<div class="hint">Every instrument in a pack must come from this same wash cycle — don\'t combine instruments from different washer loads into one pack.</div>'+
         comboFieldHTML("nl-operator", "Operator", newLoadDraft.operator, state.lists.operators, "Select your name…")+
-        comboFieldHTML("nl-program", "Washer program", newLoadDraft.program, state.lists.washerPrograms, "Select washer program…")+
+        comboFieldHTML("nl-program", "Washer program", newLoadDraft.program, state.lists.washerPrograms, "Thed Standard")+
         '<div><span class="field-label">PPE confirmed (Section 8, Step 3–4)</span>'+ppeHtml+'</div>'+
       '</div>'+
-      '<div class="sheet-footer"><button class="btn btn-primary" id="new-start" '+(canStart?"":"disabled")+'>💧 Start washer cycle</button></div>'+
+      '<div class="sheet-footer"><button class="btn btn-primary" id="new-start" '+(canStart?"":"disabled")+'>Record wash start</button></div>'+
     '</div></div>';
   }
   function packPickerHTML(id, options){
@@ -1124,7 +1559,7 @@
     }
     var opts = '<option value="" disabled selected>Select instrument set to add…</option>';
     options.forEach(function(o){ opts += '<option value="'+esc(o)+'">'+esc(o)+'</option>'; });
-    opts += '<option value="__add__">+ Add new…</option>';
+    if(id!=="nl-program")opts += '<option value="__add__">+ Add new…</option>';
     return '<select class="input" id="'+id+'">'+opts+'</select>';
   }
   function bindPackPicker(id, targetArrRef, category){
@@ -1150,7 +1585,7 @@
       cancelBtn.onclick = function(){ state.addingField = null; render(); };
     }
   }
-  function closeNew(){ state.showNew = false; newLoadDraft = { packs:[], operator:"", program:"", ppe:{} }; state.addingField = null; render(); }
+  function closeNew(){ state.showNew = false; newLoadDraft = { packs:[], operator:"", program:"Thed Standard", ppe:{} }; state.addingField = null; render(); }
   function bindNewLoadEvents(){
     document.getElementById("new-close").onclick = closeNew;
     document.getElementById("new-overlay").onclick = function(e){ if(e.target.id==="new-overlay") closeNew(); };
@@ -1176,14 +1611,12 @@
       var packs = newLoadDraft.packs.map(function(name){
         return {id: uid(), name: name, washerLoadId: load.id, sterBatchId:null, class1:null, pouchOk:null, status:"awaiting_sterilisation", quarantineReason:null, releaser:null, releaseTime:null};
       });
-      state.washerLoads = [load].concat(state.washerLoads);
-      state.packs = state.packs.concat(packs);
-      state.openLoadId = load.id;
-      closeNew();
-      createWasherLoadRemote(load, packs).then(function(){ markSync(true); }).catch(function(e){ console.error(e); markSync(false, e); });
+      persist(async()=>{
+        await createWasherLoadRemote(load,packs);state.washerLoads.unshift(load);state.packs.push(...packs);
+        state.openLoadId=load.id;closeNew();
+      });
     };
   }
-
   // ---------- Washer Load detail ----------
   var detailDraft = {};
   function loadDetailHTML(load){
@@ -1193,11 +1626,17 @@
     body += summaryRow("Operator", load.operator);
     body += summaryRow("Program", load.program);
     body += summaryRow("Started", fmtTime(load.startTime));
+    if(load.thed){body+=manualNotice(load);
+      body+='<div class="tcard"><b>'+esc(load.thed.source)+' · '+esc(load.thed.reviewer)+'</b>'+
+        (load.thed.report?meta(load.thed.report)+traceLink(load.thed.report.sha):'<p>Manual entry • verify original report</p>')+'</div>';
+      if(load.stage==='done')body+='<div class="tmark mono">WC'+esc(load.cycleNo)+'</div><p>Washer reference for '+packs.length+' pack(s). Keep every set with this wash.</p>';
+      if(load.stage==='quarantined'&&load.cycleNo)body+=summaryRow("Held cycle",load.cycleNo);
+    }
     if(load.stage === "quarantined"){
       body += '<div class="alert-box"><strong>⚠ Load quarantined</strong><br>'+esc(load.quarantineReason)+'</div>';
     } else if(load.stage === "washing"){
-      body += state.confirming === "washer_result" ? washerResultFormHTML() :
-        '<button class="btn btn-primary" id="btn-washer-done">✓ Mark cycle complete</button>';
+      body += state.confirming === "washer_result" ? washReview(load) :
+        '<button class="btn btn-primary" id="btn-washer-done">Review washer report</button>';
     } else {
       body += summaryRow("Cycle no.", load.cycleNo, false, true);
     }
@@ -1218,25 +1657,7 @@
     return '<div class="summary-row" style="font-size:'+(small?"12px":"13px")+'"><span>'+esc(label)+'</span>'+
       '<span class="val'+(mono?" mono":"")+'" style="font-size:'+(small?"13px":"14px")+'">'+esc(value===""?"—":value)+'</span></div>';
   }
-  function washerResultFormHTML(){
-    var d = detailDraft;
-    if(d.showFail){
-      return '<div style="padding-top:8px;">'+
-        '<div class="field"><span class="field-label">Reason (alarm, interruption, deviation)</span>'+
-        '<input class="input" id="wf-reason" value="'+esc(d.failReason||"")+'"></div>'+
-        '<div class="btn-row"><button class="btn btn-ghost" id="wf-back">Back</button>'+
-        '<button class="btn btn-danger" id="wf-quarantine" '+((d.failReason||"").trim()?"":"disabled")+'>⚠ Quarantine load</button></div></div>';
-    }
-    var cycleNo = d.washerCycleNo||"";
-    var canPass = cycleNo.trim().length > 0;
-    return '<div style="padding-top:8px;">'+
-      '<div class="field"><span class="field-label">Washer cycle number (read from Tethys H10 display)</span>'+
-      '<input class="input" id="wr-cycleno" value="'+esc(cycleNo)+'" placeholder="e.g. 2"></div>'+
-      '<div class="btn-row">'+
-      '<button class="btn btn-danger" id="wr-fail">Cycle failed</button>'+
-      '<button class="btn btn-success" id="wr-pass" '+(canPass?"":"disabled")+'>✓ Cycle passed</button></div></div>';
-  }
-  function closeDetail(){ state.openLoadId = null; state.confirming = null; detailDraft = {}; state.addingField = null; render(); }
+  function closeDetail(){ if(busy)return; state.openLoadId = null; state.confirming = null; detailDraft = {}; state.addingField = null; render(); }
   function bindLoadDetailEvents(){
     var load = findLoad(state.openLoadId);
     if(!load) return;
@@ -1244,26 +1665,7 @@
     document.getElementById("detail-overlay").onclick = function(e){ if(e.target.id==="detail-overlay") closeDetail(); };
     var btnWasher = document.getElementById("btn-washer-done");
     if(btnWasher) btnWasher.onclick = function(){ state.confirming = "washer_result"; detailDraft = {}; render(); };
-    if(state.confirming === "washer_result"){
-      var wrFail = document.getElementById("wr-fail"); if(wrFail) wrFail.onclick = function(){ detailDraft.showFail = true; render(); };
-      var wrCycleNo = document.getElementById("wr-cycleno"); if(wrCycleNo) wrCycleNo.oninput = function(){
-        detailDraft.washerCycleNo = wrCycleNo.value;
-        var wrBtn = document.getElementById("wr-pass"); if(wrBtn) wrBtn.disabled = !wrCycleNo.value.trim();
-      };
-      var wrPass = document.getElementById("wr-pass"); if(wrPass) wrPass.onclick = function(){
-        updateWasherLoad(load.id, {stage:"done", result:"pass", cycleNo: detailDraft.washerCycleNo});
-        state.confirming = null; detailDraft = {};
-      };
-      var wfReason = document.getElementById("wf-reason"); if(wfReason) wfReason.oninput = function(){
-        detailDraft.failReason = wfReason.value;
-        var wfBtn = document.getElementById("wf-quarantine"); if(wfBtn) wfBtn.disabled = !wfReason.value.trim();
-      };
-      var wfBack = document.getElementById("wf-back"); if(wfBack) wfBack.onclick = function(){ detailDraft.showFail=false; render(); };
-      var wfQ = document.getElementById("wf-quarantine"); if(wfQ) wfQ.onclick = function(){
-        quarantineWholeLoad(load, "Washer cycle failed: "+detailDraft.failReason);
-        state.confirming = null; detailDraft = {};
-      };
-    }
+    if(state.confirming === "washer_result")bindWash(load);
   }
 
   // ---------- New Steriliser Batch sheet (from pool selection) ----------
@@ -1290,7 +1692,7 @@
     });
     html += comboFieldHTML("nb-program", "Steriliser program", program, state.lists.sterPrograms, "Select steriliser program…");
     if(!allClass1Set) html += '<div class="warn-text">Every pack needs its Class 1 indicator confirmed before starting the steriliser.</div>';
-    html += '</div><div class="sheet-footer"><button class="btn btn-primary" id="new-batch-start" '+(canSubmit?"":"disabled")+'>🧪 Start steriliser</button></div></div></div>';
+    html += '</div><div class="sheet-footer"><button class="btn btn-primary" id="new-batch-start" '+(canSubmit?"":"disabled")+'>Record steriliser start</button></div></div></div>';
     return html;
   }
   function closeNewBatch(){ state.showNewBatch = false; detailDraft = {}; state.addingField = null; render(); }
@@ -1309,24 +1711,14 @@
         id: nextBatchId(), sterId:null, createdAt: new Date().toISOString(), stage:"sterilising",
         program: detailDraft.program, startTime: new Date().toISOString(),
       };
-      state.sterBatches = [batch].concat(state.sterBatches);
-      selectedPacks.forEach(function(p){
-        var pc = detailDraft.packChecks[p.id] || {};
-        state.packs = state.packs.map(function(pp){
-          return pp.id===p.id ? Object.assign({}, pp, {class1: pc.class1, sterBatchId: batch.id, status:"assigned"}) : pp;
-        });
-      });
-      state.poolSelection = {};
-      state.openBatchId = batch.id;
-      closeNewBatch();
-      createSterBatchRemote(batch).then(function(){ markSync(true); }).catch(function(e){ console.error(e); markSync(false, e); });
-      selectedPacks.forEach(function(p){
-        var updated = state.packs.filter(function(pp){return pp.id===p.id;})[0];
-        if(updated) updatePackRemote(updated).then(function(){ markSync(true); }).catch(function(e){ console.error(e); markSync(false, e); });
+      persist(async()=>{
+       check(selectedPacks.length===selectedIds.length&&selectedPacks.every(p=>poolPacks().includes(p)),'Selection has changed');
+       await createSterBatchRemote(batch);
+       for(const p of selectedPacks)await changePack(p,{class1:'Y',sterBatchId:batch.id,status:'assigned'});
+       state.sterBatches.unshift(batch);state.poolSelection={};state.openBatchId=batch.id;closeNewBatch();
       });
     };
   }
-
   // ---------- Steriliser Batch detail ----------
   function batchDetailHTML(batch){
     if(!batch) return "";
@@ -1335,9 +1727,10 @@
     body += summaryRow("Program", batch.program);
     body += summaryRow("Started", fmtTime(batch.startTime));
     if(batch.sterId) body += summaryRow("MELAG batch no.", batch.sterId, false, true);
+    body+=euroDetail(batch);
     if(batch.confirmedBy) body += summaryRow("Confirmed by", batch.confirmedBy);
     if(batch.sterId && batch.stage !== "quarantined"){
-      body += '<div class="stage-block done"><div class="stage-head">🏷 Pouch labels — copy onto each pouch</div>';
+      body += '<div class="stage-block done"><div class="stage-head">Pouch marking &nbsp;·&nbsp; '+esc(euroLabel(batch))+'</div><div class="tsub">Keep the wash number with each group. Include WC on the pouch if combining washes. Full references</div>';
       packs.forEach(function(p){
         body += '<div style="display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--line);">'+
           '<span style="font-size:13px; color:var(--sub);">'+esc(p.name)+'</span>'+
@@ -1349,7 +1742,9 @@
     if(batch.stage === "quarantined"){
       body += '<div class="alert-box"><strong>⚠ Batch quarantined</strong><br>'+esc(batch.quarantineReason)+'</div>';
     }
-    if(batch.stage === "sterilising"){
+    if(/Review|Conflict/.test(euroState(batch)[0])&&batch.stage!=="quarantined"){
+      body+='<p class="alert-box">Reconcile the conflicting steriliser report before continuing.</p>';
+    }else if(batch.stage === "sterilising"){
       body += state.confirming === "ster_result" ? sterResultFormHTML() :
         '<button class="btn btn-primary" id="btn-ster-done">✓ Read batch no. &amp; mark complete</button>';
     } else if(batch.stage === "cooling"){
@@ -1361,9 +1756,9 @@
       var released = packs.filter(function(p){return p.status==="released";});
       if(released.length){
         body += '<div class="stage-block pending"><div class="stage-head">👤 Patient linkage</div>'+
-          '<div style="font-size:13px; color:var(--faint); margin-bottom:8px;">When each pack below is opened for use, record its batch + pack name directly in the patient\'s file in BP Premier. Not tracked here.</div>'+
+          '<div style="font-size:13px; color:var(--faint); margin-bottom:8px;">When each pack below is opened for use, record its reference and pack name directly in the patient\'s file in BP Premier. Not tracked here.</div>'+
           released.map(function(p){
-            return '<div style="font-size:13px; padding:4px 0;">Batch <strong class="mono" style="color:var(--ink)">'+esc(batch.sterId)+'</strong> — '+esc(p.name)+'</div>';
+            return '<div style="font-size:13px; padding:4px 0;">Batch <strong class="mono" style="color:var(--ink)">'+esc(composePackLabel(p,batch))+'</strong> — '+esc(p.name)+'</div>';
           }).join('') +
         '</div>';
       }
@@ -1377,10 +1772,11 @@
     var d = detailDraft;
     var batchNo = d.batchNo||"", params = d.params||null, reason = d.sterReason||"", confirmedBy = d.confirmedBy||"";
     var anyNo = params==="N";
-    var bothOk = params==="Y" && batchNo && confirmedBy;
+    var bothOk = params==="Y" && numberOK(findBatch(state.openBatchId),batchNo) && confirmedBy;
     var html = '<div style="padding-top:8px;">';
-    html += '<div class="field"><span class="field-label">MELAG batch number (read from steriliser display)</span>'+
-      '<input class="input" id="sr-batch" value="'+esc(batchNo)+'" placeholder="e.g. 46"></div>';
+    html += '<div class="field"><span class="field-label">Euroklav batch number as displayed</span>'+
+      '<input class="input" id="sr-batch" value="'+esc(batchNo)+'" inputmode="numeric" maxlength="6" placeholder="e.g. 1, 2 or 3"></div>';
+    html+='<div id="batchWarning" class="warn-text">'+(batchNo&&!numberOK(findBatch(state.openBatchId),batchNo)?'Enter a positive batch number unused on this date.':'')+'</div>';
     html += '<div class="field"><span class="field-label">Time/temp/pressure parameters achieved</span>'+ynRowHTML("params", params)+'</div>';
     if(anyNo){
       html += '<div class="field"><span class="field-label">Reason for failure</span><input class="input" id="sr-reason" value="'+esc(reason)+'"></div>';
@@ -1457,7 +1853,7 @@
     var btnCoolSetup = document.getElementById("btn-cool-setup"); if(btnCoolSetup) btnCoolSetup.onclick = function(){ state.confirming="cool_setup"; detailDraft={}; render(); };
 
     if(state.confirming === "ster_result"){
-      var srBatch = document.getElementById("sr-batch"); if(srBatch) srBatch.oninput = function(){ detailDraft.batchNo = srBatch.value; };
+      var srBatch = document.getElementById("sr-batch"); if(srBatch) srBatch.oninput = function(){ detailDraft.batchNo = srBatch.value.trim();const btn=document.getElementById('sr-confirm');const valid=numberOK(batch,detailDraft.batchNo);document.getElementById('batchWarning').textContent=valid?'':'Enter a positive batch number unused on this date.';if(btn)btn.disabled=!(detailDraft.params==='Y'&&detailDraft.confirmedBy&&valid); };
       bindYnRow("params", function(v){ detailDraft.params=v; render(); });
       bindComboField("sr-confirmedby", "operators", function(v){ detailDraft.confirmedBy=v; render(); }, render);
       var srReason = document.getElementById("sr-reason"); if(srReason) srReason.oninput = function(){
@@ -1466,12 +1862,12 @@
       };
       var srCancel = document.getElementById("sr-cancel"); if(srCancel) srCancel.onclick = function(){ state.confirming=null; detailDraft={}; render(); };
       var srConfirm = document.getElementById("sr-confirm"); if(srConfirm) srConfirm.onclick = function(){
-        updateSterBatch(batch.id, {stage:"cooling", result:"pass", sterId:detailDraft.batchNo, confirmedBy:detailDraft.confirmedBy});
-        state.confirming = null; detailDraft = {};
+        if(numberOK(batch,detailDraft.batchNo))persist(()=>changeBatch(batch,{stage:'cooling',result:'pass',sterId:detailDraft.batchNo,confirmedBy:detailDraft.confirmedBy,euroKey:batchKey(batch,detailDraft.batchNo)}));
       };
       var srQ = document.getElementById("sr-quarantine"); if(srQ) srQ.onclick = function(){
-        quarantineWholeBatch(batch, "Steriliser cycle failed: "+detailDraft.sterReason);
-        state.confirming = null; detailDraft = {};
+        const reason='Steriliser cycle failed. '+detailDraft.sterReason,when=new Date().toISOString(),no=numberOK(batch,detailDraft.batchNo)?detailDraft.batchNo:null;
+        persist(async()=>{await changeBatch(batch,{stage:'quarantined',result:'fail',sterId:no,euroKey:no?batchKey(batch,no):null,quarantineReason:reason,quarantinedAt:when});
+        for(const p of packsInBatch(batch.id))await changePack(p,{status:'quarantined',releaseTime:when,quarantineReason:reason})});
       };
     }
     if(state.confirming === "cool_setup"){
@@ -1479,8 +1875,7 @@
       bindComboField("cs-releaser", "operators", function(v){ detailDraft.releaser=v; render(); }, render);
       var csCancel = document.getElementById("cs-cancel"); if(csCancel) csCancel.onclick = function(){ state.confirming=null; detailDraft={}; render(); };
       var csConfirm = document.getElementById("cs-confirm"); if(csConfirm) csConfirm.onclick = function(){
-        updateSterBatch(batch.id, {stage:"done", releaser: detailDraft.releaser});
-        state.confirming = null; detailDraft = {};
+        persist(()=>changeBatch(batch,{stage:'done',releaser:detailDraft.releaser}));
       };
     }
     if(batch.stage === "done"){
@@ -1501,15 +1896,13 @@
       Array.prototype.forEach.call(document.querySelectorAll("[data-pack-release]"), function(btn){
         btn.onclick = function(){
           var pid2 = btn.getAttribute("data-pack-release");
-          updatePack(pid2, {status:"released", pouchOk:"Y", releaser: batch.releaser, releaseTime: new Date().toISOString()});
-          detailDraft.packChecking = null;
+          persist(async()=>{await changePack(packsInBatch(batch.id).find(p=>p.id===pid2),{status:"released", pouchOk:"Y", releaser: batch.releaser, releaseTime: new Date().toISOString()});detailDraft.packChecking=null});
         };
       });
       Array.prototype.forEach.call(document.querySelectorAll("[data-pack-quarantine]"), function(btn){
         btn.onclick = function(){
           var pid3 = btn.getAttribute("data-pack-quarantine");
-          updatePack(pid3, {status:"quarantined", pouchOk:"N", quarantineReason: detailDraft.packReason, releaseTime: new Date().toISOString()});
-          detailDraft.packChecking = null;
+          persist(async()=>{await changePack(packsInBatch(batch.id).find(p=>p.id===pid3),{status:"quarantined", pouchOk:"N", quarantineReason: detailDraft.packReason, releaseTime: new Date().toISOString()});detailDraft.packChecking=null});
         };
       });
     }
@@ -1537,10 +1930,11 @@
   function startPolling(){
     stopPolling();
     pollTimer = setInterval(function(){
-      if(state.showNew || state.showNewBatch || state.confirming || state.addingField) return;
+      if(blocked || state.tab==="thed" || busy || state.showNewCheck || state.openLoadId || state.openBatchId || state.showNew || state.showNewBatch || state.confirming || state.addingField) return;
       fetchAllData().then(function(){ markSync(true); render(); }).catch(function(e){ console.error(e); markSync(false, e); });
     }, 25000);
   }
+  setInterval(()=>{if(!document.hidden&&siteId&&cfg().length&&!blocked&&Date.now()-refreshAt>115000)readCloud()},120000);
   async function boot(){
     root.innerHTML = connectingScreenHTML();
     try {
@@ -1557,11 +1951,16 @@
       msalInstance.setActiveAccount(activeAccount);
       root.innerHTML = connectingScreenHTML("Connecting to your SharePoint site…");
       await resolveSiteId();
+      for(const [list,p] of [['SteriTrackLoads','Thed'],['SteriTrackSterBatches','Euroklav']]){
+        const cols=(await graphFetch('/sites/'+siteId+'/lists/'+list+'/columns')).value;
+        check(cols.some(c=>c.name===p+'Report'&&c.text?.allowMultipleLines)&&cols.some(c=>c.name===p+'Key'&&c.enforceUniqueValues),'Missing report fields on '+list);
+      }
       root.innerHTML = connectingScreenHTML("Loading loads, batches and packs…");
       await fetchAllData();
       syncStatus = "ok";
       render();
       startPolling();
+      readCloud();
     } catch(e){
       console.error(e);
       syncStatus = "bad";
