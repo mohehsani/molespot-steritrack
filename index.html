@@ -223,6 +223,15 @@ body{font-variant-numeric:tabular-nums}.header{padding-top:calc(14px + env(safe-
 .vproof .checkbox-row{margin:10px 0}
 .vproof .tbutton{margin:5px 0}
 .vfail{color:#972a20}.vpass{color:#006952}.vmsg{width:100%;font-weight:600}
+
+.usbPanel{border-top:1px solid #dbe6e6;margin-top:13px;padding-top:14px}
+.usbPanel .tcard{padding:11px;background:#fff8f5;border-color:#ebcabb}
+.usbPanel h3{font-size:16px;margin:16px 0 10px}
+.usbPanel .usbLabel{font-size:13px;color:#38515c;background:none}
+.usbPanel #usbThrough{flex:1;min-width:135px;max-width:180px;font-size:14px}
+.usbPanel .vpass{color:#09654c;font-weight:600}
+.usbPanel .vfail{line-height:1.6}
+.usbPanel summary{line-height:1.5}
 </style>
 </head>
 <body>
@@ -498,13 +507,13 @@ function vacMatch(c){
  return [v.report?'Linked':'Check match',r];
 }
 function vacuumReview(c){
- const [st,r]=vacMatch(c);
+ const [original,r]=vacMatch(c),st=usbDisplay(original,vacDay(c),localClock(c.checkDate));
  const id=esc(c._itemId),pending=st==='Awaiting USB import',review=st==='Check match',linked=st==='Linked';
  return '<div class="vproof"><b class="'+(linked?'vpass':review||pending?'':'vfail')+'">'+esc(st)+'</b>'+
  (c.vac?.number?' · Test no. '+esc(c.vac.number):'')+
  (r?'<div class="tsub">USB · '+esc(r.start)+' – '+esc(r.end)+' · '+esc(r.vacResult)+' · no. '+esc(r.number)+(r.leak?' · '+esc(r.leak):'')+'</div>'+traceLink(r.sha):'')+
- (linked?'<p class="tsub">Reviewed by '+esc(c.vac.reviewer)+' · '+esc(fmtTime(c.vac.reviewed))+'</p>':
- review?'<label class="checkbox-row"><input type="checkbox" data-vconfirm="'+id+'"> I checked the original vacuum test, time, number and result.</label><button type="button" class="tbutton teal" data-vlink="'+id+'" disabled>Link vacuum report</button>':
+ (linked?'<p class="tsub">'+esc(auditLabel(c.vac))+'</p>':
+ review&&reading?'<p>Checking the archive before matching.</p>':review?'<label class="checkbox-row"><input type="checkbox" data-vconfirm="'+id+'"> I checked the original vacuum test, time, number and result.</label><button type="button" class="tbutton teal" data-vlink="'+id+'" disabled>Link vacuum report</button>':
  st==='Review repeats'?'<p>Multiple tests on this date. Check the original reports. No automatic pairing.</p>':
  pending?'':'<p>Compare the original and the check. Keep the recorded result unchanged.</p>')+'</div>';
 }
@@ -536,17 +545,6 @@ function vacReportButton(r){
  const label=target?vacMatch(target)[0]:cs.length?'Review repeats':'No daily entry';
  return '<p>'+esc(label)+'</p>'+(cs.length?'<button class="tbutton" data-vmonth="'+esc(r.date.slice(0,7))+'">Review daily checks</button>':'');
 }
-function vacSummary(){
- const group=new Map();
- for(const c of state.checks.filter(isVac)){
-  if(!vacDay(c))continue;
-  const st=vacMatch(c)[0];
-  if(st==='Linked'||st==='Awaiting USB import')continue;
-  const m=monthKey(c.checkDate);group.set(m,(group.get(m)||0)+1);
- }
- return group.size?'<div class="vproof">Vacuum checks to review<div class="tbar">'+[...group].map(([m,n])=>'<button class="tbutton" data-vmonth="'+esc(m)+'">'+esc(m)+' · '+n+'</button>').join('')+'</div></div>':'';
-}
-
   function checkToFields(c){
     return {
        ...(c.vac?{VacuumReport:JSON.stringify(c.vac)}:{}),Title: c.id, CheckType: c.checkType||"", CheckDate: c.checkDate||null,
@@ -575,14 +573,14 @@ function vacSummary(){
   var loadItemIds = {}, batchItemIds = {}, packItemIds = {}, listItemIds = {}, checkItemIds = {};
 
   async function fetchAllData(){
-    const oldVersion=saveVersion;
+    const oldVersion=saveVersion,priorMatching=usbBusy;
     var loadsRes = await graphFetch("/sites/"+siteId+"/lists/SteriTrackLoads/items?expand=fields&$top=500");
     var batchesRes = await graphFetch("/sites/"+siteId+"/lists/SteriTrackSterBatches/items?expand=fields&$top=500");
     var packsRes = await graphFetch("/sites/"+siteId+"/lists/SteriTrackPacks/items?expand=fields&$top=1000");
     var listsRes = await graphFetch("/sites/"+siteId+"/lists/SteriTrackLists/items?expand=fields&$top=100");
     var checksRes = await graphFetch("/sites/"+siteId+"/lists/SteriTrackDailyChecks/items?expand=fields&$top=1000");
 
-    if(oldVersion!==saveVersion||formOpen()||blocked)return;
+    if(oldVersion!==saveVersion||formOpen()||blocked||priorMatching!==usbBusy)return;
     loadItemIds = {}; batchItemIds = {}; packItemIds = {}; listItemIds = {}; checkItemIds = {};
     var loads = (loadsRes.value||[]).map(function(item){
       var l = fieldsToWasherLoad(item.fields, item.id);
@@ -1011,7 +1009,7 @@ function readEuro(s){
  const start=one(/^Time *: *(\d\d:\d\d:\d\d) +\(Start\)/gm),end=one(/^Time *: *(\d\d:\d\d:\d\d) +\(End\)/gm);
  check(+number>0&&new Date(date+'T'+start+'Z').toISOString().slice(0,19)===date+'T'+start&&/^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(end),'Invalid date, time or number');
  const crc=one(/\bCRC: *(0x[\da-f]+) +MF +V[\w.]+\s*$/gi),vacuum=/vacuum test/i.test(program);
- const complete=!vacuum&&/^ *PROGRAM SUCCESSFULLY COMPLETED! *\r?$/m.test(s)&&!/(abort|interrupted|warning|failure|stopped|unsuccessful|error|not successful)/i.test(s);
+ const complete=!vacuum&&/^ *PROGRAM SUCCESSFULLY COMPLETED! *\r?$/m.test(s)&&!/(abort|interrupt|warning|fail|stopped|cancel|unsuccessful|error|not successful)/i.test(s);
  const detail=complete?['Temperature','Pressure','Steril. time'].map(k=>one(new RegExp('^'+k.replace('.','\\.')+' +: *([^\\r\\n]+)','gm'))):[];
  const method=(s.match(/Program *:[^\r\n]+\r?\n +([^\r\n]+)/)||[])[1]||'';
  return {...(vacuum?readVacuum(s):{}),sn,program,method:method.trim(),number,date,start,end,crc,complete,vacuum,detail,key:sn+'-'+date+'-'+Number(number)};
@@ -1025,7 +1023,7 @@ function fitsEuro(b,r){
 function euroState(b){
  const k=batchKey(b),stored=b.euro?.report,r=euros.get(k)||stored;
  if(!k)return ['Awaiting number',null];
- if(state.sterBatches.filter(a=>batchKey(a)===k).length!==1||EuroConflict.has(k)||stored&&stored.sha!==r?.sha)return ['Conflict',r];
+ if(b.euroKey&&b.euroKey!==k||state.sterBatches.filter(a=>batchKey(a)===k).length!==1||EuroConflict.has(k)||stored&&stored.sha!==r?.sha)return ['Conflict',r];
  if(!r)return ['Awaiting USB import',null];
  if(!fitsEuro(b,r))return ['Review',r];
  return [stored?'Linked':'Check match',r];
@@ -1039,11 +1037,11 @@ function euroCard(r){
 }
 function euroDetail(b){
  if(!b.sterId)return '';
- const [status,r]=euroState(b);
+ const [original,r]=euroState(b),status=usbDisplay(original,localDay(b.startTime),localClock(b.startTime));
  return '<section class="tcard"><div class="tbar"><b>Euroklav record</b><span class="tstatus '+(status==='Linked'?'':'amber')+'">'+status+'</span></div>'+
- (r?euroCard(r):'<p class="tsub">Record the number now. The report can be linked after the next USB import. This is an expected delay.</p>')+
- (status==='Check match'?'<label class="checkbox-row"><input type="checkbox" id="matchOK"> I checked the date, batch number, time, program and result against the original.</label><button class="tbutton teal" disabled id="euroLink">Link report only</button>':
- status==='Linked'?'<p class="tsub">Checked by '+esc(b.euro.reviewer)+' · '+esc(fmtTime(b.euro.reviewed))+'</p>':
+ (r?euroCard(r):status==='Missing report'?'<p class="alert-box">Missing from the imported period. Check the USB export, date and batch number.</p>':'<p class="tsub">Record the number now. The report can be linked after the next USB import. This is an expected delay.</p>')+
+ (status==='Check match'&&reading?'<p>Checking the archive before matching.</p>':status==='Check match'?'<label class="checkbox-row"><input type="checkbox" id="matchOK"> I checked the date, batch number, time, program and result against the original.</label><button class="tbutton teal" disabled id="euroLink">Link report only</button>':
+ status==='Linked'?'<p class="tsub">'+esc(auditLabel(b.euro))+'</p>':
  /Review|Conflict/.test(status)?'<p class="alert-box">Check the original report and the batch record. No automatic change to the batch or packs.</p>':'')+'</section>';
 }
 function euroBind(b){
@@ -1084,16 +1082,153 @@ async function openReports(files){
  issue=problems.size?problems.size+' report(s) need review. '+[...problems.values()][0]:'';
  if(!formOpen())render();
 }
+// Match only fully scanned, hash-verified OneDrive copies. Trial checks stay read-only.
+const autoSince='2026-12-15';
+let usbVerified=new Set(),usbLatest='',usbStage='Waiting for OneDrive',usbBusy=false,usbReady=false,usbThrough='';
+const usbErrors=new Map();
+const stampNow=()=>clinicToday()+'T'+localClock(new Date());
+const reportStamp=r=>r.date+'T'+r.start;
+const eligibleDate=d=>d&&d>=autoSince&&d<=clinicToday();
+const isArchived=r=>r&&usbVerified.has(r.sha)&&!EuroConflict.has(r.key);
+const isRepeat=day=>dayTests(day).length>1||[...euros.values()].filter(x=>x.vacuum&&x.date===day).length>1;
+function pastImport(day,time){
+ return usbReady&&(day+'T'+time<usbLatest||!!usbThrough&&day<=usbThrough);
+}
+function auditLabel(a){
+ return a?.automatic?'Automatically linked · '+fmtTime(a.reviewed)+' · '+a.actor:'Checked by '+(a?.reviewer||'staff')+' · '+fmtTime(a?.reviewed);
+}
+function usbEntries(){
+ const a=[];
+ for(const b of state.sterBatches){
+  if(!b.startTime||!b.sterId)continue;
+  const day=localDay(b.startTime);if(!eligibleDate(day))continue;
+  const [st,r]=euroState(b);
+  a.push({row:b,day,at:localClock(b.startTime),title:'Batch '+b.sterId,st,r,vac:false});
+ }
+ for(const c of state.checks.filter(isVac)){
+  const day=vacDay(c);if(!eligibleDate(day))continue;
+  const [st,r]=vacMatch(c);
+  a.push({row:c,day,at:localClock(c.checkDate),title:'Vacuum test',st,r,vac:true});
+ }
+ return a;
+}
+function usbReason(e){
+ const {row,st,vac,r,day,at}=e;
+ if(usbErrors.has(row.id))return usbErrors.get(row.id);
+ if(st==='Linked'){
+  if(vac&&row.vac?.automatic&&isRepeat(day))return 'Repeat test found after linking';
+  if(usbReady&&!isArchived(r))return 'Linked original missing from OneDrive';
+  return '';
+ }
+ if(st==='Awaiting USB import')return pastImport(day,at)?'Missing report':'';
+ if(st!=='Check match'){
+  if(!vac&&st==='Review'){
+   if(r?.vacuum)return 'Number belongs to a vacuum test';
+   if(!r?.complete||row.result!=='pass'||row.stage==='quarantined')return 'Check result or quarantine';
+   return 'Program or start time differs';
+  }
+  return st;
+ }
+ if(!isArchived(r))return 'Review source file';
+ if(!usbReady)return 'Waiting for a complete scan';
+ if(!r||r.date!==day||r.sn!==cfg()[5]||r.end<=r.start||day+'T'+r.end>stampNow())return 'Check report timing';
+ if(vac){
+  if(isRepeat(day))return 'Review repeat tests';
+  if(row.result!=='Pass'||r.vacResult!=='Pass'||!r.leak||!row.operator)return 'Check test result';
+  if(row.vkey||row.vac?.report||row.vac?.invalid||!/^vacuum test$/i.test(r.program))return 'Check test details';
+ }else{
+  if(row.euro||row.euroKey!==r.key||!row.confirmedBy||!['cooling','done'].includes(row.stage)||!r.method)return 'Check batch details';
+ }
+ if((vac?state.sterBatches.some(b=>batchKey(b)===r.key):
+     dayTests(day).some(c=>c.vkey===r.key||Number(c.vac?.number)===+r.number)))return 'Number used by another record';
+ return '';
+}
+function usbSummary(){
+ const entries=usbEntries(),exceptions=[],used=new Set();
+ let linked=0,waiting=0;
+ for(const e of entries){
+  if(e.r)used.add(e.r.key);
+  const why=usbReason(e);
+  if(why)exceptions.push({...e,why});
+  else if(e.st==='Linked')linked++;
+  else waiting++;
+ }
+ for(const r of euros.values()){
+  if(!eligibleDate(r.date)||used.has(r.key)||!usbVerified.has(r.sha))continue;
+  exceptions.push({day:r.date,at:r.start,r,vac:r.vacuum,title:(r.vacuum?'Vacuum test ':'Batch ')+r.number,why:EuroConflict.has(r.key)?'Conflicting files':'No matching entry'});
+ }
+ return {exceptions,linked,waiting};
+}
+function usbPanel(info){
+ const rows=info.exceptions.sort((a,b)=>(b.day+b.at).localeCompare(a.day+a.at));
+ const last=usbLatest?dayDisplay(usbLatest.slice(0,10))+' · '+usbLatest.slice(11,16):'No current USB reports';
+ return '<div class="usbPanel"><div class="eyebrow">Automatic matching</div><strong>'+esc(usbStage)+'</strong>'+
+ '<p>Latest verified cycle · '+esc(last)+'</p>'+
+ '<p>Earlier gaps appear below. Later records wait for the next USB copy. To check for missing files at the end of an import, choose its last complete day.</p>'+
+ '<div class="tbar"><label for="usbThrough" class="usbLabel">Check gaps through</label><input type="date" class="input" id="usbThrough" min="'+autoSince+'" max="'+clinicToday()+'" value="'+esc(usbThrough)+'"></div>'+
+ (rows.length?'<h3>Exceptions to review</h3>'+rows.map(e=>
+ '<details class="tcard usbException"><summary><span><b>'+esc(e.title)+' · '+dayDisplay(e.day)+' · '+esc(e.at.slice(0,5))+'</b><br><span class="vfail">'+esc(e.why)+'</span></span></summary>'+
+ (e.r?euroCard(e.r):'<p>Check the original USB export, date and number before entering anything new.</p>')+
+ (e.vac?'<button class="tbutton" data-vmonth="'+e.day.slice(0,7)+'">Review daily checks</button>':e.row?'<button class="tbutton" data-open-batch="'+esc(e.row.id)+'">Review batch</button>':'')+'</details>').join(''):
+ (usbReady&&!usbBusy?'<p class="vpass">No exceptions in the reports checked.</p>':''))+'</div>';
+}
+function watchUsb(){
+ const el=document.getElementById('usbThrough');
+ if(el)el.onchange=()=>{if(el.validity.valid){usbThrough=el.value;render()}};
+}
+function autoPaused(){
+ return blocked||formOpen()||document.hidden||!!document.querySelector('[data-vconfirm]:checked');
+}
+async function reconcileUsb(){
+ if(autoPaused()){usbStage='Matching resumes when the form closes';return}
+ if(![...euros.values()].some(r=>isArchived(r)&&eligibleDate(r.date))){
+  usbStage='Waiting for the next USB import';return;
+ }
+ usbBusy=true;
+ try{
+  // Refresh list contents before deciding uniqueness. Never patch a stale version.
+  const snapshot=saveVersion;
+  await fetchAllData();
+  if(autoPaused()||snapshot!==saveVersion){usbStage='Matching paused until the next check';return}
+  const todo=usbEntries().filter(e=>e.st==='Check match'&&!usbReason(e));
+  let count=0;
+  for(const e of todo){
+   if(autoPaused()||snapshot!==saveVersion){usbStage='Matching paused until the next check';return}
+   const {row,r,vac}=e;
+   const [st,now]=vac?vacMatch(row):euroState(row);
+   if(st!=='Check match'||now?.sha!==r.sha||usbReason(e))continue;
+   const a={automatic:true,rule:'Euroklav USB v1',actor:activeAccount.username||activeAccount.name,reviewed:new Date().toISOString(),report:r};
+   const evidence=vac?{...row.vac,...a}:a;
+   const fields=vac?{VacuumReport:JSON.stringify(evidence),VacuumKey:r.key}:{EuroklavReport:JSON.stringify(evidence)};
+   try{
+    await guardedPatch(vac?'SteriTrackDailyChecks':'SteriTrackSterBatches',row,fields);
+    if(vac){row.vac=evidence;row.vkey=r.key}else row.euro=evidence;
+    count++;
+   }catch(err){
+    usbErrors.set(row.id,'Save unconfirmed. Refresh before retrying');
+    if(!/^Graph 412:/.test(err.message)){
+      usbStage='Some links could not be verified. Check OneDrive again.';
+      return;
+    }
+   }
+  }
+  usbStage=usbErrors.size?'A record changed. Check OneDrive again.':count?'Linked '+count+' new report'+(count===1?'':'s'):'Matching complete';
+ }finally{usbBusy=false}
+}
+function usbDisplay(st,day,time){
+ return st==='Awaiting USB import'&&eligibleDate(day)&&pastImport(day,time)?'Missing report':st;
+}
+
 function formOpen(){return busy||state.openBatchId||state.openLoadId||state.showNew||state.showNewBatch||state.showNewCheck||state.confirming||state.addingField}
 async function readCloud(){
- if(reading||busy)return;
- reading=true;syncErr='';syncNote='Checking OneDrive…';
+ if(reading||busy||blocked)return;
+ reading=true;usbReady=false;usbStage='Checking the USB archive…';usbLatest='';usbErrors.clear();syncErr='';syncNote='Checking OneDrive…';
  const note=()=>{let el=document.getElementById('cloudInfo');if(el)el.textContent=syncNote};
  note();
  try{
  const [drive,wd,sd]=cfg();
  check([drive,wd,sd].every(x=>/^[a-z0-9_!-]{10,150}$/i.test(x||'')),'Check the clinic equipment settings');
- const tasks=[];
+ const tasks=[],proFiles=[];
  for(const id of [wd,sd]){
    const path='/drives/'+drive+'/items/'+id;
    const list=await graphFetch(path+'/children?$top=200&$select=id,name,size,eTag,webUrl,@microsoft.graph.downloadUrl');
@@ -1101,7 +1236,8 @@ async function readCloud(){
    const months=new Set([localDay(new Date()).slice(0,7),...state.sterBatches.map(b=>localDay(b.startTime).slice(0,7)),...state.checks.filter(isVac).map(c=>vacDay(c).slice(0,7))]);
    for(const f of list.value){
     const month=f.name.match(/^(\d{2})_(\d{4})_/);
-    if(id===sd&&!allMonths&&month&&!months.has(month[2]+'-'+month[1])){oldFiles++;continue}
+    if(id===sd&&!allMonths&&month&&month[2]+'-'+month[1]<autoSince.slice(0,7)&&!months.has(month[2]+'-'+month[1])){oldFiles++;continue}
+    if(id===sd&&/\.pro$/i.test(f.name))proFiles.push(f);
     if(!(id===wd?/\.html?$/i:/\.pro$/i).test(f.name)||cloudSeen.has(f.id+f.eTag))continue;
     tasks.push(async()=>{
      let stage='File details';
@@ -1132,37 +1268,54 @@ async function readCloud(){
  await Promise.all(Array.from({length:3},async()=>{while(tasks.length){
    await tasks.shift()();count++;if(count%12===0){syncNote='Reading reports · '+count+' of '+total;note()}
  }}));
+ const hashes=new Set();let incomplete=false;
+ for(const f of proFiles){
+  const h=f.name.match(/_([0-9a-f]{64})_/i)?.[1]?.toUpperCase();
+  if(!h||!cloudSeen.has(f.id+f.eTag)){
+   if(!problems.get(f.name)?.includes('Conflicting Euroklav files for '))incomplete=true;
+   continue;
+  }
+  hashes.add(h);
+ }
+ usbVerified=hashes;
+ for(const r of euros.values()){
+  if(isArchived(r)&&eligibleDate(r.date)&&r.end>r.start&&r.date+'T'+r.end<=stampNow()&&reportStamp(r)>usbLatest)usbLatest=reportStamp(r);
+ }
+ if(incomplete){usbStage='Incomplete USB scan. Resolve unreadable files and check again.'}
+ else{
+  usbReady=true;
+  try{await reconcileUsb()}catch{usbReady=false;usbStage='Could not refresh the register. Check again.'}
+ }
  syncNote=(problems.size?'OneDrive needs review · ':'OneDrive checked at ')+localClock(new Date());refreshAt=Date.now();
- }catch(e){syncErr='OneDrive unavailable. Check your account and folder access, or open files directly.';syncNote='Sync incomplete'}
- finally{reading=false;note();if(!formOpen()&&!document.querySelector('[data-vconfirm]:checked')&&['thed','active','checks','pool'].includes(state.tab)&&!document.activeElement?.closest('#reportSearch'))render()}
+ }catch(e){usbReady=false;usbStage='Matching paused. Check the OneDrive connection.';syncErr='OneDrive unavailable. Check your account and folder access, or open files directly.';syncNote='Sync incomplete'}
+ finally{reading=false;note();if(!formOpen()&&!document.querySelector('[data-vconfirm]:checked')&&document.activeElement?.id!=='usbThrough'&&['thed','active','checks','pool'].includes(state.tab)&&!document.activeElement?.closest('#reportSearch'))render()}
 }
 function openReportsPanel(){
  const batches=state.sterBatches.filter(b=>b.sterId);
  const arr=[...reports.values()].sort((a,b)=>b.start.localeCompare(a.start));
  const flags=arr.filter(r=>!r.complete||conflicts.has(r.tracking)).length;
  const matching=batches.map(b=>[b,...euroState(b)]), seen=new Set(matching.map(x=>x[2]?.key));
- const linkedCount=matching.filter(x=>x[1]==='Linked').length;
- const pending=matching.filter(x=>x[1]==='Awaiting USB import').length;
+ const usbInfo=reportPage==="euro"?usbSummary():null;
  const rows=reportPage==='washer'?arr.map(r=>{
  const load=linked(r),bad=conflicts.has(r.tracking)||load?.thed?.report?.sha&&load.thed.report.sha!==r.sha;
  const st=bad?'Conflict':!r.complete?'Stopped':load?(load.thed?.report?'Linked':'Manual'):Number(r.no)<=9?'Historical':r.program==='Standard'?'Available':'Other program';
  return {title:'WC'+r.no,sub:r.program+' · '+r.local,st,find:r.tracking,
  details:meta(r)+traceLink(r.sha)+(load?'<button class="tbutton" data-open-load="'+esc(load.id)+'">Open '+esc(load.id)+'</button>':'<p class="tsub">'+(st==='Available'?'Match this report in the open wash after checking the physical load.':'Review only. No load has been assigned.')+'</p>')};
  }):[
- ...matching.map(([b,st,r])=>({title:'Batch '+b.sterId,sub:dayDisplay(localDay(b.startTime))+' · '+b.program,st,find:b.id,details:(r?euroCard(r):'')+'<button class="tbutton" data-open-batch="'+esc(b.id)+'">Review '+esc(b.id)+'</button>'})),
+ ...matching.map(([b,st,r])=>({title:'Batch '+b.sterId,sub:dayDisplay(localDay(b.startTime))+' · '+b.program,st:usbDisplay(st,localDay(b.startTime),localClock(b.startTime)),find:b.id,details:(r?euroCard(r):'')+'<button class="tbutton" data-open-batch="'+esc(b.id)+'">Review '+esc(b.id)+'</button>'})),
  ...[...euros.values()].filter(r=>!seen.has(r.key)).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start)).map(r=>({title:r.vacuum?'Vacuum test':'Batch '+r.number,sub:dayDisplay(r.date)+' · '+r.start+' · '+r.program,st:EuroConflict.has(r.key)?'Conflict':r.vacuum?'Test':!r.complete?'Review':'Unassigned',details:euroCard(r)+(r.vacuum?vacReportButton(r):'')}))];
  const pick=rows.filter(x=>(which==='All'||x.st===which)&&(!reportQ||[x.title,x.sub,x.find].join(' ').toLowerCase().includes(reportQ.toLowerCase())));
  const btn=(id,label)=>'<button class="pick '+(reportPage===id?'chosen':'')+'" data-source="'+id+'">'+label+'</button>';
- const stats=reportPage==='washer'?[[arr.length,'Reports'],[arr.filter(r=>linked(r)?.thed?.report).length,'Linked'],[flags,'Stopped or conflicting']]:[[euros.size,'Reports'],[linkedCount,'Linked'],[pending,'Awaiting USB import']];
+ const stats=reportPage==='washer'?[[arr.length,'Reports'],[arr.filter(r=>linked(r)?.thed?.report).length,'Linked'],[flags,'Stopped or conflicting']]:[[usbInfo.linked,'Linked'],[usbInfo.waiting,'Awaiting USB'],[usbInfo.exceptions.length,'Review']];
  return '<section class="thead"><div class="eyebrow">Equipment records</div><h2>Cycle reports</h2><div class="switch">'+btn('washer','Thed')+btn('euro','Euroklav')+'</div><div class="stats">'+stats.map(([n,s])=>'<div><b>'+n+'</b>'+s+'</div>').join('')+'</div><div class="tbar"><button class="tbutton teal" id="refreshCloud" '+(reading?'disabled':'')+'>Check OneDrive</button>'+fileButtons()+'</div><p class="tsub" id="cloudInfo">'+esc(syncNote)+'</p>'+
  (folder?'<p class="tsub">Watching the chosen local folder while this window is open.</p>':'')+
  (syncErr?'<p class="warn-text">'+esc(syncErr)+'</p>':'')+
  (problems.size?'<details class="alert-box"><summary>'+problems.size+' files need review</summary>'+[...problems].slice(0,25).map(([k,v])=>'<p>'+esc(k.slice(-52))+' · '+esc(v)+'</p>').join('')+'</details>':'')+
- '<p>'+(reportPage==='washer'?'Start the wash in SteriTrack. Review the matching Standard report before confirming. Commissioning cycles are for reference.':'USB only · Enter the number on the Euroklav screen on the day. Reports become available after the next USB import, which may be weeks later. Check suggested matches against the original before linking. Linking never releases a pack.')+'</p>'+
- (reportPage==='euro'?vacSummary():'')+
+ '<p>'+(reportPage==='washer'?'Start the wash in SteriTrack. Review the matching Standard report before confirming. Commissioning cycles are for reference.':'Copy USB files to MoleMap as usual. SteriTrack links verified matches from OneDrive while open. Review exceptions below. Linking never changes a result or releases a pack.')+'</p>'+
+ (reportPage==='euro'?usbPanel(usbInfo):'')+
  (reportPage==='euro'&&oldFiles?'<p class="tsub">Checking this month and months with saved batches or vacuum checks. '+oldFiles+' earlier files are available.</p><button class="tbutton" id="older" '+(reading?'disabled':'')+'>Read earlier USB files</button>':'')+
  '<div class="tools"><form id="reportSearch"><input class="input" type="search" placeholder="Find a cycle or date" aria-label="Find a cycle or date" value="'+esc(reportQ)+'"><button class="tbutton">Find</button></form><select class="input" id="filterReports" aria-label="Filter reports by status">'+[...new Set(['All',which,...rows.map(x=>x.st)])].map(v=>'<option '+(v===which?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></div></section>'+
- pick.slice(0,shown).map(x=>'<details class="tcard"><summary><span><b class="mono">'+esc(x.title)+'</b><br><small>'+esc(x.sub)+'</small></span><span class="tstatus '+(/Review|Conflict|Stopped/.test(x.st)?'tred':x.st==='Linked'?'':'amber')+'">'+esc(x.st)+'</span></summary>'+x.details+'</details>').join('')+
+ pick.slice(0,shown).map(x=>'<details class="tcard"><summary><span><b class="mono">'+esc(x.title)+'</b><br><small>'+esc(x.sub)+'</small></span><span class="tstatus '+(/Review|Conflict|Stopped|Missing/.test(x.st)?'tred':x.st==='Linked'?'':'amber')+'">'+esc(x.st)+'</span></summary>'+x.details+'</details>').join('')+
  (!pick.length?'<div class="tcard tsub">No matching reports. Check the selected folder and filters.</div>':'')+
  (pick.length>shown?'<button class="tbutton" id="moreReports">Show more · '+(pick.length-shown)+' remaining</button>':'');
 }
@@ -1177,7 +1330,7 @@ function reportEvents(){
  if(by('moreReports'))by('moreReports').onclick=()=>{shown+=30;render()};
 }
 function alertReview(){
- const issues=state.sterBatches.filter(b=>/Review|Conflict|Check match/.test(euroState(b)[0])).length;
+ const issues=usbReady?usbSummary().exceptions.length:0;
  return '<div class="syncLine"><span id="cloudInfo">'+esc(syncErr||syncNote)+'</span><button id="activeReports">'+(issues?issues+' to review':'Reports')+' →</button></div>';
 }
 
@@ -1228,8 +1381,8 @@ function alertReview(){
     html += '</div>';
 
     root.innerHTML = html;
-    bindHeaderEvents();bindInbox();reportEvents();bindVacuum();
-    const open=document.getElementById('activeReports');if(open)open.onclick=()=>{state.tab='thed';render()};
+    bindHeaderEvents();bindInbox();reportEvents();bindVacuum();watchUsb();
+    const open=document.getElementById('activeReports');if(open)open.onclick=()=>{if(usbReady&&usbSummary().exceptions.length){reportPage='euro';which='All';reportQ=''}state.tab='thed';render()};
     bindCardEvents();
 
     var overlayHost = document.createElement("div");
@@ -1559,7 +1712,7 @@ function alertReview(){
   }
   function vacExport(c){
     const [st,r]=vacMatch(c);
-    return [st,r?'USB '+r.date+' '+r.start+' · no. '+r.number+' · '+r.vacResult+' '+r.leak:'',c.vac?.reviewer,c.vac?.reviewed,c.vac?.report?.sha].filter(Boolean).join(' · ');
+    return [usbDisplay(st,vacDay(c),localClock(c.checkDate)),r?'USB '+r.date+' '+r.start+' · no. '+r.number+' · '+r.vacResult+' '+r.leak:'',c.vac?.automatic?'Automatic · '+c.vac.actor:c.vac?.reviewer,c.vac?.reviewed,c.vac?.report?.sha].filter(Boolean).join(' · ');
   }
   function checksMonthExportRows(){
     return state.checks
@@ -2114,7 +2267,7 @@ function alertReview(){
   function startPolling(){
     stopPolling();
     pollTimer = setInterval(function(){
-      if(blocked || document.querySelector('[data-vconfirm]:checked') || state.tab==="thed" || busy || state.showNewCheck || state.openLoadId || state.openBatchId || state.showNew || state.showNewBatch || state.confirming || state.addingField) return;
+      if(blocked || reading || usbBusy || document.querySelector('[data-vconfirm]:checked') || state.tab==="thed" || busy || state.showNewCheck || state.openLoadId || state.openBatchId || state.showNew || state.showNewBatch || state.confirming || state.addingField) return;
       fetchAllData().then(function(){ markSync(true); render(); }).catch(function(e){ console.error(e); markSync(false, e); });
     }, 25000);
   }
