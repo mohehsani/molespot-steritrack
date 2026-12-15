@@ -273,6 +273,16 @@ body{font-variant-numeric:tabular-nums}.header{padding-top:calc(14px + env(safe-
 .rwLink strong{flex-shrink:0}.rwPending{border-left:4px solid #b45f28}.rwPending .tsub{margin:5px 0 12px}
 .rwGroup{background:#f4faf9}.rwGroup .field-label{margin:0 0 6px}.rwGroup input[type=checkbox]{width:22px;height:22px;accent-color:#07665f}
 .rwText{display:block;margin:14px auto 0;min-height:40px;background:none;border:none;text-decoration:underline;color:#764327;font:inherit;font-size:13px}
+.mixAlert{padding:11px 13px;background:#fff2d5;color:#653400;border:1px solid #e8ae54;border-left:5px solid #b8580c;border-radius:10px;line-height:1.4;font-size:14px;overflow-wrap:anywhere;text-align:left}
+.mixAlert strong{display:block;font-size:15px;margin-bottom:2px}
+.header .mixAlert{max-width:688px;margin:10px auto 0}
+.sheet .mixAlert{margin:0 0 14px}
+.mixCode{font:700 15px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;background:#ffebbc;color:#653400;padding:4px 8px;border-radius:6px}
+.mixSelected{background:#fff9eb;border-color:#e8ae54}
+.mixSelected .pack-item-name,.mixPack .pack-item-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.mixPack .pack-item-head,.mixSelected,.pouchRef{flex-wrap:wrap;gap:6px}
+.pouchRef{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+@media(max-height:560px){.header .mixAlert{padding:5px 8px;font-size:12px;margin-top:5px}.header .mixAlert strong{font-size:13px;display:inline;margin-right:6px}}
 </style>
 </head>
 <body>
@@ -1636,13 +1646,14 @@ function alertReview(){
   var root = document.getElementById("app");
 
   function render(){
+    const priorBatchScroll=document.querySelector('#new-batch-overlay .sheet-body')?.scrollTop;
     var activeLoads = state.washerLoads.filter(isActiveLoad);
     var activeBatches = state.sterBatches.filter(isActiveBatch);
     var activeCount = activeLoads.length + activeBatches.length;
 
     var html = '';
     html += headerHTML(activeCount);
-    html+='<div class="tnote">Thed Standard &nbsp; · &nbsp; Euroklav 29 V-S &nbsp; · &nbsp; Live Thed checks &nbsp; · &nbsp; Rewash</div>';
+    html+='<div class="tnote">Thed Standard &nbsp; · &nbsp; Euroklav 29 V-S &nbsp; · &nbsp; Live Thed checks &nbsp; · &nbsp; Rewash &nbsp; · &nbsp; Pouch alerts</div>';
     if(blocked){root.innerHTML='<div class="content"><div class="alert-box"><h2>Save needs review</h2><p>'+esc(lastError)+'</p><button class="tbutton" id="resync">Reload saved records</button></div></div>';document.getElementById('resync').onclick=()=>location.reload();return}
     if(syncStatus === "bad" && lastError){
       html += '<div class="sync-error-banner" id="sync-error-banner">'+
@@ -1694,7 +1705,11 @@ function alertReview(){
     while(overlayHost.firstChild) root.appendChild(overlayHost.firstChild);
 
     if(state.showNew) bindNewLoadEvents();
-    if(state.showNewBatch) bindNewBatchEvents();
+    if(state.showNewBatch){
+      bindNewBatchEvents();
+      const sheet=document.querySelector('#new-batch-overlay .sheet-body');
+      if(sheet&&priorBatchScroll)sheet.scrollTop=priorBatchScroll;
+    }
     if(state.showNewCheck) bindNewCheckEvents();
     if(state.openLoadId){bindLoadDetailEvents();manualBind(findLoad(state.openLoadId))}
     if(state.openBatchId){bindBatchDetailEvents();euroBind(findBatch(state.openBatchId))}
@@ -1720,6 +1735,7 @@ function alertReview(){
         '<button class="tab '+(state.tab==="history"?"active":"")+'" data-tab="history">History</button>'+
         '<button class="tab '+(state.tab==="checks"?"active":"")+'" data-tab="checks">Checks</button>'+
       '</div>'+
+      (state.tab==='pool'&&!formOpen()?mixNotice(washMix(selectedReady())):'')+
     '</div>';
   }
   function renderSyncDot(){
@@ -1833,10 +1849,38 @@ function alertReview(){
     if(checksPdfBtn) checksPdfBtn.onclick = exportChecksPdf;
   }
 
+
+  // Use the successful source of each selected pack, never a previous failed
+  // attempt, the most recent report, or other packs that are still in Ready.
+  function pouchWC(load){
+    const n=String(load?.cycleNo||'').trim();
+    return /^\d{1,5}$/.test(n)&&Number(n)>0?wc(n):'';
+  }
+  function washMix(packs){
+    const ids=[...new Set(packs.map(p=>p.washerLoadId))];
+    const codes=ids.map(id=>pouchWC(findLoad(id)));
+    const missing=codes.includes('')||new Set(codes).size!==codes.length;
+    return {count:ids.length,mixed:ids.length>1,missing};
+  }
+  function mixNotice(mix,review=false){
+    if(!mix.mixed)return '';
+    const message=mix.missing?'Check the original wash records before labelling. A WC number is missing or duplicated. Never guess.':
+      review?'Check each pouch for its own WC number alongside the date, Euroklav batch number and initials.':
+      'Before sealing, write the WC number shown beside each pack on its pouch. Keep wash groups separate.';
+    return '<div class="mixAlert" role="alert" aria-atomic="true"><strong>Mixed batch · '+mix.count+' washer cycles</strong>'+message+'</div>';
+  }
+  function pouchBadge(load){
+    const code=pouchWC(load);
+    return '<span class="mixCode" aria-label="Washer cycle for this pouch">'+esc(code||'Check WC')+'</span>';
+  }
+  function selectedReady(){
+    return poolPacks().filter(p=>Object.hasOwn(state.poolSelection,p.id)&&state.poolSelection[p.id]);
+  }
   // ---------- Ready to Sterilise pool ----------
   function poolHTML(){
     var packs = poolPacks();
-    var selectedCount = Object.keys(state.poolSelection).length;
+    const current=selectedReady(),mix=washMix(current);
+    var selectedCount = current.length;
     if(packs.length === 0){
       return '<div style="text-align:center; color:var(--faint); font-size:14px; padding:64px 0;">No washed packs waiting — they\'ll appear here once a wash cycle passes.</div>';
     }
@@ -1854,7 +1898,7 @@ function alertReview(){
       var cb = Number(groups[b].load && groups[b].load.cycleNo) || 0;
       return ca - cb;
     });
-    var html = '<div class="hint">Keep wash groups separate. Select only the packs going into this Euroklav batch. If mixing washes, keep the WC reference on each pack.</div>';
+    var html = '<div class="hint">Select only the packs going into this Euroklav batch. Keep wash groups separate.</div>';
     order.forEach(function(key){
       var g = groups[key];
       var cycleLabel = g.load && g.load.cycleNo ? g.load.cycleNo : "—";
@@ -1867,9 +1911,10 @@ function alertReview(){
       '</div>';
       g.packs.forEach(function(p){
         var checked = !!state.poolSelection[p.id];
-        html += '<label class="pack-item" style="display:flex; align-items:center; gap:12px; cursor:pointer; margin-left:12px;">'+
+        html += '<label class="pack-item'+(checked&&mix.mixed?' mixSelected':'')+'" style="display:flex;align-items:center;gap:10px;cursor:pointer;margin-left:8px;">'+
           '<input type="checkbox" data-pool-check="'+p.id+'" '+(checked?"checked":"")+' style="width:22px; height:22px; flex:none;">'+
           '<div class="pack-item-name">'+esc(p.name)+(g.load?.thed?.rewash?'<div class="tsub">'+esc(rwLine(g.load,p))+'</div>':'')+'</div>'+
+          (checked&&mix.mixed?pouchBadge(g.load):'')+
         '</label>';
       });
       html += '</div>';
@@ -2470,19 +2515,21 @@ async function rwRecord(d,load,packs){
     if(!d.packChecks) d.packChecks = {};
     var selectedIds = Object.keys(state.poolSelection);
     var selectedPacks = selectedIds.map(function(id){ return state.packs.filter(function(p){return p.id===id;})[0]; }).filter(Boolean);
+    const mix=washMix(selectedPacks);
     var allClass1Set = selectedPacks.every(function(p){ return d.packChecks[p.id] && d.packChecks[p.id].class1==="Y"; });
     var program = d.program || "";
     var canSubmit = allClass1Set && program && selectedPacks.length>0;
     var html = '<div class="overlay" id="new-batch-overlay"><div class="sheet">'+
       '<div class="sheet-header"><div class="sheet-title display">New steriliser batch</div><button class="sheet-close" id="new-batch-close">✕</button></div>'+
       '<div class="sheet-body">'+
+      mixNotice(mix)+
       '<div class="field-label" style="margin-bottom:8px;">Indicators — confirm for each pack before sealing</div>';
     selectedPacks.forEach(function(p){
       var load = findLoad(p.washerLoadId);
       var pc = d.packChecks[p.id] || {class1:null};
       d.packChecks[p.id] = pc;
-      html += '<div class="pack-item"><div class="pack-item-head"><span class="pack-item-name">'+esc(p.name)+'</span>'+
-        '<span style="font-size:12px; color:var(--faint);">from '+esc(load?load.id:"—")+'</span></div>';
+      html += '<div class="pack-item mixPack"><div class="pack-item-head"><span class="pack-item-name">'+esc(p.name)+'</span>'+
+        (mix.mixed?pouchBadge(load):'<span style="font-size:12px;color:var(--faint);">from '+esc(load?load.id:"—")+'</span>')+'</div>';
       html += '<div class="field" style="margin-bottom:0;"><span class="field-label">Class 1 indicator present (mandatory)</span>'+ynRowHTML("nb-class1-"+p.id, pc.class1)+'</div>';
       html += '</div>';
     });
@@ -2526,11 +2573,13 @@ async function rwRecord(d,load,packs){
     body += summaryRow("Started", fmtTime(batch.startTime));
     if(batch.sterId) body += summaryRow("MELAG batch no.", batch.sterId, false, true);
     body+=euroDetail(batch);
+    const mix=washMix(packs);
+    if(mix.mixed&&batch.stage!=='quarantined') body+=mixNotice(mix,true);
     if(batch.confirmedBy) body += summaryRow("Confirmed by", batch.confirmedBy);
     if(batch.sterId && batch.stage !== "quarantined"){
-      body += '<div class="stage-block done"><div class="stage-head">Pouch marking &nbsp;·&nbsp; '+esc(euroLabel(batch))+'</div><div class="tsub">Keep the wash number with each group. Include WC on the pouch if combining washes. Full references</div>';
+      body += '<div class="stage-block done"><div class="stage-head">Pouch marking &nbsp;·&nbsp; '+esc(euroLabel(batch))+'</div><div class="tsub">'+(mix.mixed?'Match each pouch to its full reference below.':'Full references for traceability')+'</div>';
       packs.forEach(function(p){
-        body += '<div style="display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--line);">'+
+        body += '<div class="pouchRef">'+
           '<span style="font-size:13px; color:var(--sub);">'+esc(p.name)+'</span>'+
           '<span class="mono" style="font-size:15px; font-weight:700; color:var(--ink); letter-spacing:0.3px;">'+esc(composePackLabel(p, batch))+'</span>'+
         '</div>';
@@ -2608,7 +2657,7 @@ async function rwRecord(d,load,packs){
     packs.forEach(function(p){
       var cls = p.status==="released" ? "pack-released" : p.status==="quarantined" ? "pack-quarantined" : "";
       var load = findLoad(p.washerLoadId);
-      var washerRef = load ? ('Washer '+esc(load.id)+' · Cycle '+esc(load.cycleNo||"—")) : "Washer —";
+      var washerRef = washMix(packs).mixed?pouchBadge(load):(load ? ('Washer '+esc(load.id)+' · Cycle '+esc(load.cycleNo||"—")) : "Washer —");
       html += '<div class="pack-item '+cls+'"><div class="pack-item-head">'+
         '<div><span class="pack-item-name">'+esc(p.name)+'</span>'+
         '<div style="font-family:ui-monospace,\'SF Mono\',Menlo,monospace; font-size:13px; font-weight:600; color:var(--sub); margin-top:2px;">'+washerRef+'</div></div>'+
