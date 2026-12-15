@@ -232,6 +232,43 @@ body{font-variant-numeric:tabular-nums}.header{padding-top:calc(14px + env(safe-
 .usbPanel .vpass{color:#09654c;font-weight:600}
 .usbPanel .vfail{line-height:1.6}
 .usbPanel summary{line-height:1.5}
+
+.stockIntro,.stockHead,.stockLine,.stockQty{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.stockIntro{margin:19px 0 5px}
+.stockIntro h2{margin:0}
+.stockGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:15px}
+.stockCard{--stock:#057663;background:white;border-radius:15px;border:1px solid #ccdedf;padding:18px;overflow-wrap:anywhere}
+.stockCard.rinse{--stock:#285f9d}
+.stockHead{font-size:17px}
+.stockHead span{font-size:13px;color:#45616b}
+.stockQty{margin:18px 0 12px;align-items:end;color:var(--stock)}
+.stockQty strong{display:block;font-size:26px;letter-spacing:-.65px;margin-top:3px}
+.stockQty b{font-size:16px}
+.stockQty small{font-size:13px;color:#425e65}
+.stockBar{height:10px;border-radius:10px;overflow:hidden;background:#e2eced}
+.stockBar div{background:var(--stock);height:100%;border-radius:10px}
+.stockForecast{font-size:14px;color:var(--stock);padding:12px 0 15px}
+.stockLine{border-top:1px solid #e4eded;padding:9px 0;font-size:13px;color:#405c65}
+.stockLine b{color:#133942}.stockWarning{background:#fff1d7;color:#75460b;padding:10px;font-size:13px;border-radius:8px;margin-bottom:7px}
+.stockCard .tbar{margin-top:12px}.stockCard .tbutton{font-size:13px;flex:1;padding:10px 5px}
+.stockCard .tbutton:disabled{opacity:.55}
+.stockCard summary{cursor:pointer;color:#125d54;font-size:14px;font-weight:600}
+.stockCard table{font-size:12px;width:100%;border-collapse:collapse;margin:12px 0}
+.stockCard td,.stockCard th{padding:9px 2px;text-align:right;border-bottom:1px solid #dbeaea}
+.stockCard th:first-child,.stockCard td:first-child{text-align:left}
+.stockCard select{border:1px solid #c6d6d6;background:white;font-size:14px;border-radius:8px;padding:8px;color:#153842}
+.stockHistoryRow{font-size:13px;line-height:1.6;margin-top:10px;border-top:1px solid #e4eded;padding-top:10px}
+#stockHistory{margin-top:12px}#stockLedger{margin-top:10px}
+.thead .stockFoot{font-size:13px;line-height:1.5;margin:14px 0;color:#45606a}
+.stockDialog{color:#14343b;width:min(95vw,460px);max-height:92dvh;overflow-y:auto;margin:auto;padding:22px;border:none;border-radius:17px}
+.stockDialog::backdrop{background:#102e36a8}.stockDialog h2{font-size:22px;margin:6px 0}.stockDialog .eyebrow{color:#156351}
+.stockDialog label{display:block;font-size:13px;font-weight:600;min-width:0;margin:10px 0}
+.stockDialog input:not([type=checkbox]){width:100%;display:block;padding:10px 8px;min-height:44px;margin-top:5px;border:1px solid #b9cecf;border-radius:8px;font-size:16px;background:white;color:#14343b;min-width:0}
+.stockDialog .assumed{display:flex;align-items:center;gap:9px}.stockDialog input[type=checkbox]{width:21px;height:21px;accent-color:#007b6c}
+.stockPair{display:grid;grid-template-columns:1fr 1.15fr;gap:10px}
+.stockDialog .tbar{margin-top:13px;justify-content:flex-end}.stockDialog [role=alert]{margin-top:8px;font-size:13px}
+@media(max-width:675px){.stockGrid{grid-template-columns:1fr}.stockCard{padding:14px}.stockDialog{padding:16px}.switch .pick{font-size:13px;min-width:0;padding:3px 6px}.switch .pick:last-child{flex:1.45}.stockIntro h2{font-size:21px}}
+@media(max-width:350px){.switch .pick{font-size:12px;padding:2px}.stockPair{grid-template-columns:1fr}.stockQty strong{font-size:22px}}
 </style>
 </head>
 <body>
@@ -600,6 +637,7 @@ function vacReportButton(r){
     var listsObj = Object.assign({}, DEFAULT_LISTS);
     (listsRes.value||[]).forEach(function(item){
       var cat = item.fields.Title;
+      if(/^ThedStock-/.test(cat))return;
       listItemIds[cat] = item.id;
       try { listsObj[cat] = JSON.parse(item.fields.Values || "[]"); } catch(e){ listsObj[cat] = []; }
     });
@@ -616,7 +654,7 @@ function vacReportButton(r){
     listsObj.washerPrograms=APPROVED.slice();
     listsObj.checkTypes=[...new Set([...DEFAULT_LISTS.checkTypes,...listsObj.checkTypes.filter(v=>!v.includes('AXCP120'))])];
     check(Array.isArray(listsObj.equipmentSources)&&listsObj.equipmentSources.length===6,'Equipment configuration missing');
-    serial=listsObj.equipmentSources[3];prefix=listsObj.equipmentSources[4];state.lists=listsObj;
+    serial=listsObj.equipmentSources[3];prefix=listsObj.equipmentSources[4];state.lists=listsObj;useStock(listsRes.value);
     checksReadAt=Date.now();vacAlert="";state.checks = checks.sort(function(a,b){ return (b.checkDate||"").localeCompare(a.checkDate||""); });
   }
 
@@ -778,6 +816,166 @@ function vacReportButton(r){
     return {label:"Partially released", tone:"alert"};
   }
 
+// Consumables are an independent, read-only calculation over verified Thed HTM files.
+// Settings are append-only and never change a wash, check, batch or release.
+const chemicals={det:{name:'BePro Cleaner',cap:1500},rinse:{name:'BePro Rinse',cap:800}};
+let stockRows=[],stockError=false,stockOpen=null,stockHistory=false,stockLedger=false,stockMonth='';
+let stockHashes=null,stockIncomplete=false;
+const ml=n=>Number(n.toFixed(1)).toLocaleString('en-AU',{maximumFractionDigits:1})+' mL';
+const money=n=>n.toLocaleString('en-AU',{style:'currency',currency:'AUD'});
+const wc=n=>'WC'+String(n).padStart(5,'0');
+function readStock(rows,sn){
+ const entries=[];let error=false;
+ for(const i of rows){
+  if(!/^ThedStock-/.test(i.fields.Title||''))continue;
+  try{
+   const [v]=JSON.parse(i.fields.Values);
+   if(String(v.s)!==String(sn))continue;
+   if(!['det','rinse'].includes(v.k)||!Number.isInteger(v.n)||v.n<1||v.n>99999||!/^\d{4}-\d{2}-\d{2}$/.test(v.d)||!(v.q===null||Number.isInteger(v.q)&&v.q>=0)||!(v.p===null||Number.isInteger(v.p)&&v.p>0))throw Error();
+   entries.push({...v,id:String(i.id),created:i.fields.Created});
+  }catch{error=true}
+ }
+ return {entries:entries.sort((a,b)=>Number(b.id)-Number(a.id)),error};
+}
+function useStock(rows){
+ const s=readStock(rows,serial);
+ stockRows=s.entries;stockError=s.error;
+}
+function stockLogs(){
+ return [...reports.values()].filter(x=>x.serial===serial&&stockHashes?.has(x.sha)&&!conflicts.has(x.tracking)).sort((a,b)=>Number(a.no)-Number(b.no));
+}
+function stockCurrent(k){return stockRows.find(x=>x.k===k)}
+function chemicalDose(tags,name){
+ const a=tags.filter(t=>t.SubPhaseName===name);
+ if(!a.length)return null;
+ if(!a.every(t=>t.SubPhaseVerifyUnit==='ml'&&/^\d+(\.\d+)?$/.test(t.SubPhaseVerifyValue)))return null;
+ return a.reduce((s,t)=>s+Number(t.SubPhaseVerifyValue),0);
+}
+function stockInfo(k,logs){
+ const set=stockCurrent(k),cap=chemicals[k].cap;
+ if(!set)return null;
+ const active=logs.filter(x=>Number(x.no)>=set.n);
+ const missing=active.some((x,i)=>Number(x.no)!==set.n+i);
+ const sample=logs.filter(x=>x.program==='Standard'&&x.complete&&x[k]>0);
+ const mean=sample.length?sample.reduce((s,x)=>s+x[k],0)/sample.length:null;
+ const used=active.reduce((s,x)=>s+(x[k]??0),0);
+ const left=Math.max(0,cap-used);
+ const cycles=mean?Math.floor(left/mean+1e-8):null;
+ const last=Number(logs.at(-1)?.no||0);
+ const uncertain=!!syncErr||stockIncomplete||missing||!last||set.n>last+1||stockError||active.some(r=>r[k]===null&&!r.preDose)||
+  state.washerLoads.some(l=>l.cycleNo&&Number(l.cycleNo)>=set.n&&String(l.program).startsWith('Thed')&&!active.some(r=>Number(r.no)===Number(l.cycleNo)));
+ return {set,cap,used,left,cycles,mean,uncertain,active,sample};
+}
+function stockCard(k,logs){
+ const product=chemicals[k],data=stockInfo(k,logs);
+ let html='<section class="stockCard '+k+'"><div class="stockHead"><strong>'+product.name+'</strong><span>'+ml(product.cap)+'</span></div>';
+ if(!data)return html+'<p>Set the first cycle that used this cartridge to see the estimate.</p><button class="tbutton" data-stock="'+k+'" data-mode="setup">Set up '+(k==='det'?'cleaner':'rinse')+'</button></section>';
+ const {set,cap,used,left,cycles,mean,uncertain,active}=data;
+ const pct=100*left/cap;
+ const expiry=set.x&&set.x<=clinicToday(),low=cycles!==null&&cycles<=5;
+ const warning=uncertain?'Incomplete reports. Check the archive.':expiry?'Check cartridge expiry.':left<=0?'Estimated empty. Check replacement history.':low?'Five cycles or fewer. Check stock.':set.q===0?'No spare recorded. Reorder.':'';
+ html+='<div class="stockQty"><div><small>Estimated remaining</small><strong>'+(!logs.length?'Unavailable':ml(left))+'</strong></div><b>'+(logs.length?Number(pct.toFixed(1))+'%':'—')+'</b></div>'+
+ '<div class="stockBar"><div style="width:'+pct.toFixed(2)+'%"></div></div>'+
+ '<div class="stockForecast">'+(uncertain||expiry||cycles===null?'Forecast unavailable':'<b>≈ '+cycles+'</b> full Standard cycles left')+'</div>'+
+ (warning?'<div class="stockWarning">'+esc(warning)+'</div>':'')+
+ '<div class="stockLine"><span>Used since fitting</span><b>'+ml(used)+'</b></div>'+
+ '<div class="stockLine"><span>Standard average</span><b>'+(mean?mean.toFixed(2)+' mL':'—')+'</b></div>'+
+ '<div class="stockLine"><span>Unopened spares</span><b>'+(set.q===null?'Not counted':set.q)+'</b></div>'+
+ '<p class="tsub">'+(set.a?'Assumed':'Recorded')+' full from '+esc(dayDisplay(set.d))+' · '+wc(set.n)+
+ (set.b?'<br>Lot '+esc(set.b):'')+(set.x?'<br>Expiry '+esc(dayDisplay(set.x)):'')+'</p>'+
+ '<div class="tbar"><button class="tbutton" data-mode="edit" data-stock="'+k+'">Edit stock</button><button class="tbutton" data-mode="replace" data-stock="'+k+'">Replace pack</button></div></section>';
+ return html;
+}
+function stockCosts(logs){
+ const months=[...new Set(logs.map(x=>monthKey(x.start)))].reverse();
+ if(!months.length)return '';
+ const m=months.includes(stockMonth)?stockMonth:months[0];
+ const rs=logs.filter(x=>monthKey(x.start)===m);
+ let spend=0,known=true;
+ for(const r of rs)for(const k of Object.keys(chemicals)){
+  const set=stockRows.find(e=>e.k===k&&e.n<=+r.no);
+  if(!set?.p||r[k]===null&&!r.preDose)known=false;
+  else spend+=(r[k]||0)/chemicals[k].cap*set.p/100;
+ }
+ const costOK=known&&!stockIncomplete&&!stockError;
+ return '<section class="stockCard"><div class="stockHead"><strong>Monthly usage</strong><select aria-label="Usage month" id="stockMonth">'+months.map(x=>'<option value="'+x+'" '+(x===m?'selected':'')+'>'+new Date(x+'-01T12:00:00Z').toLocaleDateString('en-AU',{month:'short',year:'numeric',timeZone:'UTC'})+'</option>').join('')+'</select></div>'+
+ '<div class="stockLine"><span>Completed / stopped</span><b>'+rs.filter(x=>x.complete).length+' / '+rs.filter(x=>!x.complete).length+'</b></div>'+
+ Object.entries(chemicals).map(([k,p])=>'<div class="stockLine"><span>'+p.name+'</span><b>'+ml(rs.reduce((v,r)=>v+(r[k]||0),0))+'</b></div>').join('')+
+ '<div class="stockLine"><span>Estimated cost incl. GST</span><b>'+(costOK?money(spend):'Unavailable')+'</b></div>'+
+ '<details id="stockLedger" '+(stockLedger?'open':'')+'><summary>View doses by cycle</summary><table><thead><tr><th>Cycle</th><th>Program</th><th>Cleaner</th><th>Rinse</th></tr></thead><tbody>'+
+ rs.slice().reverse().map(r=>'<tr><td>'+wc(r.no)+'</td><td>'+esc(r.program)+(!r.complete?'<br>Stopped':'')+'</td>'+['det','rinse'].map(k=>'<td>'+(r[k]!=null?ml(r[k]):r.preDose?'—':'Check')+'</td>').join('')+'</tr>').join('')+
+ '</tbody></table><p class="tsub">A dash means the washer stopped before dosing. Check indicates an unverified dose.</p></details></section>';
+}
+function stockView(){
+ const logs=stockLogs(),last=logs.at(-1);
+ return '<div class="stockIntro"><div><div class="eyebrow">Thed · Cartridge estimates</div><h2>Consumables</h2></div><button class="tbutton" id="refreshStock" '+(reading?'disabled':'')+'>Refresh</button></div>'+
+ '<p class="tsub" id="cloudInfo">'+esc(syncErr||syncNote)+'</p>'+
+ (last?'<p class="tsub">Through '+wc(last.no)+' · '+esc(last.local)+' · '+logs.length+' archived cycles</p>':'<p class="tsub">Waiting for verified Thed reports.</p>')+
+ (stockError||stockIncomplete||syncErr?'<p class="alert-box">Estimates may be incomplete. Check the saved stock and Thed reports.</p>':'')+
+ '<div class="stockGrid">'+stockCard('det',logs)+stockCard('rinse',logs)+'</div>'+
+ '<p class="stockFoot">Estimates use verified doses from all programs, including any recorded before a stop. Priming and unusable liquid can reduce the actual amount left. Follow the Thed level alerts and cartridge expiry.</p>'+
+ stockCosts(logs)+
+ (stockRows.length?'<details id="stockHistory" class="stockCard" '+(stockHistory?'open':'')+'><summary>Cartridge and stock history</summary>'+stockRows.map(v=>'<div class="stockHistoryRow"><b>'+chemicals[v.k].name+' · '+wc(v.n)+'</b><br>'+esc(v.a?'Estimated start':'Start')+' '+esc(dayDisplay(v.d))+(v.b?' · Lot '+esc(v.b):'')+(v.x?' · Expires '+esc(dayDisplay(v.x)):'')+'<br>Spare packs '+(v.q??'unknown')+' · '+(v.p?money(v.p/100)+' each':'Price unknown')+'<br>Saved '+esc(fmtTime(v.created))+' · '+esc(v.by)+'</div>').join('')+'</details>':'');
+}
+function stockForm(k,mode){
+ const cur=stockCurrent(k),logs=stockLogs(),last=Number(logs.at(-1)?.no||0),replace=mode==='replace',edit=mode==='edit';
+ if(!last||stockError||busy||stockOpen)return;
+ const value=edit?cur:{},next=edit?cur.n:replace?last+1:Number(logs[0].no);
+ const dlg=document.createElement('dialog');dlg.className='stockDialog';
+ stockOpen=dlg;
+ dlg.innerHTML='<form id="stockSave"><div class="eyebrow">'+chemicals[k].name+'</div><h2>'+(replace?'Record replacement':edit?'Edit stock':'Set up cartridge')+'</h2>'+
+ '<p class="tsub">First cycle using this full pack. The last report received was '+wc(last)+'. Check the washer for uploads still pending.</p>'+
+ '<label>First cycle number<input name="first" type="number" min="1" max="99999" step="1" required value="'+next+'"></label>'+
+ '<label>Fitted on<input name="fitted" type="date" required max="'+clinicToday()+'" value="'+esc(value.d||clinicToday())+'"></label>'+
+ '<label class="assumed"><input name="assumed" type="checkbox" '+(value.a?'checked':'')+'> Fitting date is estimated</label>'+
+ '<div class="stockPair"><label>Lot / batch<input name="lot" maxlength="32" value="'+esc(value.b||'')+'"></label><label>Expiry<input name="expires" type="date" value="'+esc(value.x||'')+'"></label></div>'+
+ '<div class="stockPair"><label>Unopened spares<input name="spares" type="number" min="0" max="999" step="1" placeholder="Unknown" value="'+(replace?'':cur?.q??'')+'"></label><label>Pack price incl. GST ($)<input name="price" type="number" min="0.01" max="9999" step="0.01" value="'+(cur?.p?(cur.p/100).toFixed(2):'')+'"></label></div>'+
+ '<p class="tsub">Enter the physical spare count after any replacement. Leave it blank if unknown. Saving updates this product only.</p>'+
+ '<div class="vfail" role="alert"></div><div class="tbar"><button type="button" class="tbutton" id="stockCancel">Cancel</button><button class="tbutton teal" type="submit">Save cartridge</button></div></form>';
+ document.body.append(dlg);dlg.showModal();
+ const form=dlg.querySelector('form'),f=form.elements;
+ function dateFor(){const r=logs.find(x=>+x.no===+f.first.value);f.fitted.value=r?localDay(r.start):clinicToday()}
+ if(!edit)dateFor();
+ f.first.onchange=dateFor;
+ dlg.querySelector('#stockCancel').onclick=()=>dlg.close();
+ dlg.oncancel=e=>{if(busy)e.preventDefault()};
+ dlg.onclose=()=>{stockOpen=null;dlg.remove();render()};
+ form.onsubmit=async e=>{
+  e.preventDefault();if(busy)return;
+  const v={k,s:serial,n:+f.first.value,d:f.fitted.value,a:f.assumed.checked,q:f.spares.value===''?null:+f.spares.value,p:f.price.value?Math.round(+f.price.value*100):null,b:f.lot.value.trim(),x:f.expires.value,by:(activeAccount.name||activeAccount.username||'').slice(0,50)};
+  const msg=dlg.querySelector('[role=alert]');
+  if(replace&&v.n<=cur.n){msg.textContent='Choose a cycle after the current cartridge started.';return}
+  if(v.x&&v.x<v.d){msg.textContent='Check the expiry and fitting dates.';return}
+  if(v.n>last+1&&!confirm('Earlier cycle reports are missing. Save this starting number anyway?'))return;
+  const fields={Title:'ThedStock-'+uid(),Values:JSON.stringify([v])};
+  if(fields.Values.length>255){msg.textContent='Shorten the lot number.';return}
+  const path='/sites/'+siteId+'/lists/SteriTrackLists/items';
+  busy=true;saveVersion++;form.inert=true;msg.textContent='Saving…';
+  try{
+   const latest=await graphFetch(path+'?expand=fields&$top=100',{cache:'no-store'});
+   const before=readStock(latest.value,serial);
+   check(!before.error&&before.entries.find(x=>x.k===k)?.id===cur?.id,'Settings changed. Refresh before trying again.');
+   const saved=await graphFetch(path,{method:'POST',body:JSON.stringify({fields})});
+   const after=await graphFetch(path+'?expand=fields&$top=100',{cache:'no-store'});
+   useStock(after.value);
+   check(stockCurrent(k)?.id===String(saved.id)&&after.value.some(x=>x.fields.Title===fields.Title&&x.fields.Values===fields.Values),'Reopen the stock history to check the saved settings.');
+   dlg.close();
+  }catch(err){msg.textContent='Save unconfirmed. Check stock history before retrying. '+err.message}
+  finally{form.inert=false;busy=false}
+ };
+}
+function stockEvents(){
+ const el=id=>document.getElementById(id);
+ if(!el('refreshStock'))return;
+ el('refreshStock').onclick=async()=>{if(busy||reading||stockOpen)return;try{await fetchAllData();await readCloud()}catch{syncErr='Could not update stock. Check the connection.';render()}};
+ document.querySelectorAll('[data-stock]').forEach(b=>{
+  b.disabled=stockError||!stockLogs().length||reading;
+  b.onclick=()=>stockForm(b.dataset.stock,b.dataset.mode);
+ });
+ if(el('stockMonth'))el('stockMonth').onchange=e=>{stockMonth=e.target.value;stockLedger=false;render()};
+ for(const id of ['stockLedger','stockHistory'])if(el(id))el(id).ontoggle=e=>{if(e.target.isConnected){if(id==='stockLedger')stockLedger=e.target.open;else stockHistory=e.target.open}};
+}
+
   // ---------- render ----------
 // MoleSpot Thed adapter. Read text only. Never inject the supplied HTML into the DOM.
 let serial="",prefix=""; const programs={217:'Standard',221:'Fast',220:'Intense'};
@@ -805,7 +1003,10 @@ function parseThed(raw){
   check(complete? one('CycleResultId')==='0F'&&plain.includes('Cycle completed')&&!/FailureCode|Cycle Stopped|not completed/i.test(raw)
     : stopped&&one('CycleResultId')==='0E'&&plain.includes('Cycle not completed'),'Ambiguous cycle result');
   const r={serial,no,tracking,control,program,code,complete,launch,start,end,local:one('StartTime'),localEnd:one('EndTime'),software:one('DeviceSW')};
-  if(!complete){r.error='E'+parseInt(one('FailureCode'),16);r.at=one('FailureTime');r.phase=one('PhaseName');return r;}
+  if(!complete){
+    r.det=chemicalDose(tags,'Det. inj.');r.rinse=chemicalDose(tags,'Rin. inj.');
+    r.preDose=one('PhaseName')==='PCL'&&!tags.some(t=>/inj\./i.test(t.SubPhaseName||''));
+    r.error='E'+parseInt(one('FailureCode'),16);r.at=one('FailureTime');r.phase=one('PhaseName');return r;}
   function num(v){check(typeof v==='string'&&/^\d+(\.\d+)?$/.test(v)&&Number.isFinite(+v),'Missing measurement');return +v;}
   function step(p,k,unit,which='Verify'){
     const a=tags.filter(x=>x.PhaseID===p&&x.SubPhaseName===k);
@@ -1219,16 +1420,16 @@ function usbDisplay(st,day,time){
  return st==='Awaiting USB import'&&eligibleDate(day)&&pastImport(day,time)?'Missing report':st;
 }
 
-function formOpen(){return busy||state.openBatchId||state.openLoadId||state.showNew||state.showNewBatch||state.showNewCheck||state.confirming||state.addingField}
+function formOpen(){return stockOpen||busy||state.openBatchId||state.openLoadId||state.showNew||state.showNewBatch||state.showNewCheck||state.confirming||state.addingField}
 async function readCloud(){
- if(reading||busy||blocked)return;
+ if(reading||busy||blocked||stockOpen)return;
  reading=true;usbReady=false;usbStage='Checking the USB archive…';usbLatest='';usbErrors.clear();syncErr='';syncNote='Checking OneDrive…';
  const note=()=>{let el=document.getElementById('cloudInfo');if(el)el.textContent=syncNote};
  note();
  try{
  const [drive,wd,sd]=cfg();
  check([drive,wd,sd].every(x=>/^[a-z0-9_!-]{10,150}$/i.test(x||'')),'Check the clinic equipment settings');
- const tasks=[],proFiles=[];
+ const tasks=[],proFiles=[],stockFiles=[];
  for(const id of [wd,sd]){
    const path='/drives/'+drive+'/items/'+id;
    const list=await graphFetch(path+'/children?$top=200&$select=id,name,size,eTag,webUrl,@microsoft.graph.downloadUrl');
@@ -1238,6 +1439,7 @@ async function readCloud(){
     const month=f.name.match(/^(\d{2})_(\d{4})_/);
     if(id===sd&&!allMonths&&month&&month[2]+'-'+month[1]<autoSince.slice(0,7)&&!months.has(month[2]+'-'+month[1])){oldFiles++;continue}
     if(id===sd&&/\.pro$/i.test(f.name))proFiles.push(f);
+    if(id===wd&&/\.html?$/i.test(f.name))stockFiles.push(f);
     if(!(id===wd?/\.html?$/i:/\.pro$/i).test(f.name)||cloudSeen.has(f.id+f.eTag))continue;
     tasks.push(async()=>{
      let stage='File details';
@@ -1268,6 +1470,12 @@ async function readCloud(){
  await Promise.all(Array.from({length:3},async()=>{while(tasks.length){
    await tasks.shift()();count++;if(count%12===0){syncNote='Reading reports · '+count+' of '+total;note()}
  }}));
+ stockHashes=new Set();stockIncomplete=false;
+ for(const f of stockFiles){
+   const h=f.name.match(/_([0-9a-f]{64})_/i)?.[1]?.toUpperCase();
+   if(h&&cloudSeen.has(f.id+f.eTag))stockHashes.add(h);else stockIncomplete=true;
+ }
+ if(stockLogs().length!==stockHashes.size)stockIncomplete=true;
  const hashes=new Set();let incomplete=false;
  for(const f of proFiles){
   const h=f.name.match(/_([0-9a-f]{64})_/i)?.[1]?.toUpperCase();
@@ -1306,8 +1514,10 @@ function openReportsPanel(){
  ...[...euros.values()].filter(r=>!seen.has(r.key)).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start)).map(r=>({title:r.vacuum?'Vacuum test':'Batch '+r.number,sub:dayDisplay(r.date)+' · '+r.start+' · '+r.program,st:EuroConflict.has(r.key)?'Conflict':r.vacuum?'Test':!r.complete?'Review':'Unassigned',details:euroCard(r)+(r.vacuum?vacReportButton(r):'')}))];
  const pick=rows.filter(x=>(which==='All'||x.st===which)&&(!reportQ||[x.title,x.sub,x.find].join(' ').toLowerCase().includes(reportQ.toLowerCase())));
  const btn=(id,label)=>'<button class="pick '+(reportPage===id?'chosen':'')+'" data-source="'+id+'">'+label+'</button>';
+ const nav='<div class="switch">'+btn('washer','Thed')+btn('euro','Euroklav')+btn('stock','Consumables')+'</div>';
+ if(reportPage==='stock')return '<section class="thead">'+nav+stockView()+'</section>';
  const stats=reportPage==='washer'?[[arr.length,'Reports'],[arr.filter(r=>linked(r)?.thed?.report).length,'Linked'],[flags,'Stopped or conflicting']]:[[usbInfo.linked,'Linked'],[usbInfo.waiting,'Awaiting USB'],[usbInfo.exceptions.length,'Review']];
- return '<section class="thead"><div class="eyebrow">Equipment records</div><h2>Cycle reports</h2><div class="switch">'+btn('washer','Thed')+btn('euro','Euroklav')+'</div><div class="stats">'+stats.map(([n,s])=>'<div><b>'+n+'</b>'+s+'</div>').join('')+'</div><div class="tbar"><button class="tbutton teal" id="refreshCloud" '+(reading?'disabled':'')+'>Check OneDrive</button>'+fileButtons()+'</div><p class="tsub" id="cloudInfo">'+esc(syncNote)+'</p>'+
+ return '<section class="thead"><div class="eyebrow">Equipment records</div><h2>Cycle reports</h2>'+nav+'<div class="stats">'+stats.map(([n,s])=>'<div><b>'+n+'</b>'+s+'</div>').join('')+'</div><div class="tbar"><button class="tbutton teal" id="refreshCloud" '+(reading?'disabled':'')+'>Check OneDrive</button>'+fileButtons()+'</div><p class="tsub" id="cloudInfo">'+esc(syncNote)+'</p>'+
  (folder?'<p class="tsub">Watching the chosen local folder while this window is open.</p>':'')+
  (syncErr?'<p class="warn-text">'+esc(syncErr)+'</p>':'')+
  (problems.size?'<details class="alert-box"><summary>'+problems.size+' files need review</summary>'+[...problems].slice(0,25).map(([k,v])=>'<p>'+esc(k.slice(-52))+' · '+esc(v)+'</p>').join('')+'</details>':'')+
@@ -1321,8 +1531,9 @@ function openReportsPanel(){
 }
 function reportEvents(){
  const by=id=>document.getElementById(id);
- if(!by('filterReports'))return;
+ if(!by('filterReports')&&!by('refreshStock'))return;
  document.querySelectorAll('[data-source]').forEach(el=>el.onclick=()=>{reportPage=el.dataset.source;shown=18;which='All';reportQ='';render()});
+ if(by('refreshStock')){stockEvents();return}
  by('filterReports').onchange=e=>{which=e.target.value;shown=18;render()};
  by('reportSearch').onsubmit=e=>{e.preventDefault();reportQ=e.currentTarget.querySelector('input').value.trim();shown=18;render()};
  if(by('older'))by('older').onclick=()=>{allMonths=true;readCloud()};
@@ -2267,7 +2478,7 @@ function alertReview(){
   function startPolling(){
     stopPolling();
     pollTimer = setInterval(function(){
-      if(blocked || reading || usbBusy || document.querySelector('[data-vconfirm]:checked') || state.tab==="thed" || busy || state.showNewCheck || state.openLoadId || state.openBatchId || state.showNew || state.showNewBatch || state.confirming || state.addingField) return;
+      if(blocked || stockOpen || reading || usbBusy || document.querySelector('[data-vconfirm]:checked') || state.tab==="thed" || busy || state.showNewCheck || state.openLoadId || state.openBatchId || state.showNew || state.showNewBatch || state.confirming || state.addingField) return;
       fetchAllData().then(function(){ markSync(true); render(); }).catch(function(e){ console.error(e); markSync(false, e); });
     }, 25000);
   }
