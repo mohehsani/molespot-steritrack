@@ -1065,14 +1065,86 @@ function fits(l,r){
  Math.min(...[r.start,r.launch].map(t=>Math.abs(Date.parse(t)-Date.parse(l.startTime))))<=600000&&
  (DEMO||(+r.no>9&&Date.parse(r.end)<Date.now()+60000));
 }
+// Thed reports are suggestions only. Never save a cycle or pass a load here.
+let liveAt=0, liveError=false, liveNext=0, liveDelay=0, livePairs=new Map();
+function pendingWashes(){
+ return state.washerLoads.filter(l=>isActiveLoad(l)&&APPROVED.includes(l.program)&&!l.cycleNo&&!l.thedKey);
+}
+function candidates(l){return [...reports.values()].filter(r=>fits(l,r))}
+function single(l,loads){
+ if(stockIncomplete||l.stage!=='washing'||!APPROVED.includes(l.program)||l.cycleNo||l.thedKey)return;
+ const all=candidates(l), r=all[0];
+ if(all.length!==1||!r.complete||r.serial!==serial||!stockHashes?.has(r.sha)||Date.parse(r.end)>Date.now())return;
+ if(loads.some(x=>x.thedKey===r.tracking||((x.program||'').startsWith('Thed ')&&+x.cycleNo===+r.no)))return;
+ const possible=loads.filter(x=>isActiveLoad(x)&&fits(x,r));
+ if(possible.length===1&&possible[0].id===l.id&&!possible[0].cycleNo&&!possible[0].thedKey)return r;
+}
+function suggestion(l){
+ const r=single(l,state.washerLoads);
+ return !liveError&&r&&livePairs.get(l.id)===r.sha?r:null;
+}
+async function checkLivePairs(){
+ const pairs=new Map(), local=pendingWashes();
+ if(local.some(l=>single(l,state.washerLoads))){
+   const rows=await graphFetch('/sites/'+siteId+'/lists/SteriTrackLoads/items?expand=fields&$top=500',{cache:'no-store'});
+   const fresh=rows.value.map(x=>fieldsToWasherLoad(x.fields,x.id));
+   for(const l of local){
+     const r=single(l,state.washerLoads), found=fresh.find(x=>x.id===l.id);
+     if(r&&found&&found._itemId===loadItemIds[l.id]&&single(found,fresh)?.sha===r.sha)pairs.set(l.id,r.sha);
+   }
+ }
+ livePairs=pairs;liveAt=Date.now();liveError=false;liveDelay=0;liveNext=0;
+}
+function liveLabel(l){
+ const r=suggestion(l);
+ if(r)return wc(r.no)+' · Check against the washer';
+ if(liveError)return 'OneDrive check delayed. Retrying…';
+ if(stockIncomplete)return 'Check reports · Incomplete archive read';
+ if(candidates(l).length)return 'Check the available cycles';
+ return 'Waiting for the Thed report';
+}
+function washStamp(){
+ return JSON.stringify(pendingWashes().map(l=>[l.id,liveLabel(l),candidates(l).map(r=>r.sha)]));
+}
+function refreshWashes(before){
+ if(busy||blocked||!pendingWashes().length)return;
+ const load=findLoad(state.openLoadId);
+ if(load&&isActiveLoad(load)){
+   const el=document.getElementById('liveThed');
+   if(el)el.textContent=liveLabel(load);
+   if(state.confirming!=='washer_result'||before===washStamp())return;
+   // Never replace a manual draft or a nurse's choice in the background.
+   if(detailDraft.manual||detailDraft.chosen||detailDraft.failReason){
+     document.getElementById('wr-review')?.dispatchEvent(new Event('change'));
+     const msg=document.getElementById('liveThed');
+     if(msg)msg.textContent='Report list changed. Tap Refresh to review.';
+     return;
+   }
+   render();
+ }else if(!formOpen()&&state.tab==='active'&&before!==washStamp())render();
+}
+function quickPoll(force=false){
+ if(document.hidden||!siteId||!cfg().length||blocked||busy||reading||usbBusy||stockOpen||Date.now()<liveNext)return;
+ if(!pendingWashes().length||(!force&&Date.now()-liveAt<1000))return;
+ readCloud(!(refreshAt&&Date.now()-refreshAt>=115000&&!formOpen()));
+}
+setInterval(()=>quickPoll(),10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)quickPoll(true)});
+window.addEventListener('pageshow',()=>quickPoll(true));
+
 function washReview(load){
- const matches=[...reports.values()].filter(r=>fits(load,r));
+ const matches=candidates(load);
+ const pick=suggestion(load);
+ if(!detailDraft.manual&&!detailDraft.chosen&&!detailDraft.failReason){
+   detailDraft.ref=pick?.tracking||'';
+   detailDraft.auto=!!pick;
+ }
  const r=matches.find(r=>r.tracking===detailDraft.ref);
  const d=detailDraft;
- return '<div class="tcard"><b>Match the Thed report</b><p class="tsub">Check the machine, time, program and physical load. Exclude tests and empty runs. '+esc(syncErr||syncNote)+'</p>'+
+ return '<div class="tcard"><b>Match the Thed report</b><div role="status" id="liveThed" class="tmark">'+esc(liveLabel(load))+'</div><p class="tsub">Check the machine, time, program and physical load. Exclude tests and empty runs.</p>'+
  '<select class="input" id="t-match"><option value="">'+(matches.length?'Choose the matching cycle':'No matching report yet')+'</option>'+
  matches.map(x=>'<option value="'+esc(x.tracking)+'" '+(r===x?'selected':'')+'>WC'+esc(x.no)+' · '+esc(x.local.slice(-8))+' · '+(x.complete?'Completed':'Stopped')+'</option>').join('')+'</select>'+
- (r?meta(r)+traceLink(r.sha):'<p class="tsub">Only unused reports for this program within 10 minutes of the recorded start are suggested. Check the original if missing. Use Refresh after a new report arrives.</p>')+
+ (r?meta(r)+traceLink(r.sha):'<p class="tsub">Only unused reports for this program within 10 minutes of the recorded start are suggested. Check the original if missing. Checks automatically every 10 seconds while this page is visible.</p>')+
  '<div class="tbar"><label class="tbutton">Open .htm<input id="wr-file" hidden type="file" accept=".htm,.html"></label><button class="tbutton" id="wr-refresh">Refresh</button></div>'+
  (issue?'<p class="warn-text">'+esc(issue)+'</p>':'')+
  (r&&!r.complete?'<p class="alert-box">Incomplete cycle. Do not proceed. Record a quarantine for the affected load.</p>':'')+
@@ -1085,17 +1157,17 @@ function washReview(load){
 function bindWash(load){
  const d=detailDraft, el=id=>document.getElementById(id), select=el('t-match');
  const r=reports.get(d.ref);
- select.onchange=()=>{detailDraft={ref:select.value};render();};
- el('wr-refresh').onclick=async()=>{await readCloud();if(state.openLoadId===load.id)render()};
+ select.onchange=()=>{detailDraft={ref:select.value,chosen:true,user:d.user,failReason:d.failReason};render();};
+ el('wr-refresh').onclick=async()=>{await readCloud(true);if(state.openLoadId===load.id)render()};
  el('wr-file').onchange=async e=>{await readReports(Array.from(e.target.files));if(state.openLoadId===load.id)render();};
- if(el('wr-manual'))el('wr-manual').onchange=e=>{d.manual=e.target.checked;render();};
+ if(el('wr-manual'))el('wr-manual').onchange=e=>{d.manual=e.target.checked;d.chosen=false;d.auto=false;render();};
  const pass=el('wr-pass'), fail=el('wf-quarantine');
  function cycle(){return r?r.no:/^\d{1,5}$/.test(d.no||'')&&d.manual?d.no.padStart(5,'0'):'';}
  function allowed(){
   const n=cycle();
   return !blocked&&d.user&&n&&+n>0&&!busy&&el('wr-review')?.checked&&
     APPROVED.includes(load.program)&&(DEMO||+n>9)&&
-    (r?r.complete&&fits(load,r):d.manual&&!reports.has(prefix+n)&&!conflicts.has(prefix+n)&&!linked({no:n,tracking:prefix+n}));
+    (r?r.complete&&fits(load,r)&&(!d.auto||suggestion(load)?.sha===r.sha):d.manual&&!reports.has(prefix+n)&&!conflicts.has(prefix+n)&&!linked({no:n,tracking:prefix+n}));
  }
  function update(){
   if(pass)pass.disabled=!allowed();
@@ -1116,6 +1188,10 @@ function bindWash(load){
    check(!r||fits(load,r),'Report no longer available for this wash');
    check(!key||!linked({no,tracking:key}),'Cycle already linked. Review the records.');
    if(!DEMO){
+    if(ok&&d.auto){
+      await checkLivePairs();
+      check(suggestion(load)?.sha===r.sha,'Match changed. Review the wash again.');
+    }
     const itemId=loadItemIds[load.id];
     check(itemId&&packsOf(load.id).length&&packsOf(load.id).every(p=>packItemIds[p.id]),'Wait for the load and packs to finish saving.');
     const path='/sites/'+siteId+'/lists/SteriTrackLoads/items/'+itemId;
@@ -1421,18 +1497,20 @@ function usbDisplay(st,day,time){
 }
 
 function formOpen(){return stockOpen||busy||state.openBatchId||state.openLoadId||state.showNew||state.showNewBatch||state.showNewCheck||state.confirming||state.addingField}
-async function readCloud(){
+async function readCloud(quick=false){
  if(reading||busy||blocked||stockOpen)return;
- reading=true;usbReady=false;usbStage='Checking the USB archive…';usbLatest='';usbErrors.clear();syncErr='';syncNote='Checking OneDrive…';
+ const before=washStamp();
+ reading=true;
+ if(!quick){usbReady=false;usbStage='Checking the USB archive…';usbLatest='';usbErrors.clear();syncErr='';syncNote='Checking OneDrive…';}
  const note=()=>{let el=document.getElementById('cloudInfo');if(el)el.textContent=syncNote};
  note();
  try{
  const [drive,wd,sd]=cfg();
  check([drive,wd,sd].every(x=>/^[a-z0-9_!-]{10,150}$/i.test(x||'')),'Check the clinic equipment settings');
  const tasks=[],proFiles=[],stockFiles=[];
- for(const id of [wd,sd]){
+ for(const id of (quick?[wd]:[wd,sd])){
    const path='/drives/'+drive+'/items/'+id;
-   const list=await graphFetch(path+'/children?$top=200&$select=id,name,size,eTag,webUrl,@microsoft.graph.downloadUrl');
+   const list=await graphFetch(path+'/children?$top=200&$select=id,name,size,eTag,webUrl,@microsoft.graph.downloadUrl',{cache:'no-store'});
    if(id===sd)oldFiles=0;
    const months=new Set([localDay(new Date()).slice(0,7),...state.sterBatches.map(b=>localDay(b.startTime).slice(0,7)),...state.checks.filter(isVac).map(c=>vacDay(c).slice(0,7))]);
    for(const f of list.value){
@@ -1468,7 +1546,7 @@ async function readCloud(){
  }
  let total=tasks.length,count=0;
  await Promise.all(Array.from({length:3},async()=>{while(tasks.length){
-   await tasks.shift()();count++;if(count%12===0){syncNote='Reading reports · '+count+' of '+total;note()}
+   await tasks.shift()();count++;if(!quick&&count%12===0){syncNote='Reading reports · '+count+' of '+total;note()}
  }}));
  stockHashes=new Set();stockIncomplete=false;
  for(const f of stockFiles){
@@ -1476,6 +1554,8 @@ async function readCloud(){
    if(h&&cloudSeen.has(f.id+f.eTag))stockHashes.add(h);else stockIncomplete=true;
  }
  if(stockLogs().length!==stockHashes.size)stockIncomplete=true;
+ try{await checkLivePairs()}catch{liveError=true;livePairs.clear()}
+ if(quick)return;
  const hashes=new Set();let incomplete=false;
  for(const f of proFiles){
   const h=f.name.match(/_([0-9a-f]{64})_/i)?.[1]?.toUpperCase();
@@ -1495,8 +1575,11 @@ async function readCloud(){
   try{await reconcileUsb()}catch{usbReady=false;usbStage='Could not refresh the register. Check again.'}
  }
  syncNote=(problems.size?'OneDrive needs review · ':'OneDrive checked at ')+localClock(new Date());refreshAt=Date.now();
- }catch(e){usbReady=false;usbStage='Matching paused. Check the OneDrive connection.';syncErr='OneDrive unavailable. Check your account and folder access, or open files directly.';syncNote='Sync incomplete'}
- finally{reading=false;note();if(!formOpen()&&!document.querySelector('[data-vconfirm]:checked')&&document.activeElement?.id!=='usbThrough'&&['thed','active','checks','pool'].includes(state.tab)&&!document.activeElement?.closest('#reportSearch'))render()}
+ }catch(e){
+ liveError=true;livePairs.clear();liveDelay=Math.min(120000,Math.max(10000,liveDelay*2));liveNext=Date.now()+liveDelay;
+ if(quick)return;
+ usbReady=false;usbStage='Matching paused. Check the OneDrive connection.';syncErr='OneDrive unavailable. Check your account and folder access, or open files directly.';syncNote='Sync incomplete'}
+ finally{reading=false;note();refreshWashes(before);if(!quick&&!formOpen()&&!document.querySelector('[data-vconfirm]:checked')&&document.activeElement?.id!=='usbThrough'&&['thed','active','checks','pool'].includes(state.tab)&&!document.activeElement?.closest('#reportSearch'))render()}
 }
 function openReportsPanel(){
  const batches=state.sterBatches.filter(b=>b.sterId);
@@ -1554,7 +1637,7 @@ function alertReview(){
 
     var html = '';
     html += headerHTML(activeCount);
-    html+='<div class="tnote">Thed Standard &nbsp; · &nbsp; Euroklav 29 V-S &nbsp; · &nbsp; Setup review</div>';
+    html+='<div class="tnote">Thed Standard &nbsp; · &nbsp; Euroklav 29 V-S &nbsp; · &nbsp; Live Thed checks</div>';
     if(blocked){root.innerHTML='<div class="content"><div class="alert-box"><h2>Save needs review</h2><p>'+esc(lastError)+'</p><button class="tbutton" id="resync">Reload saved records</button></div></div>';document.getElementById('resync').onclick=()=>location.reload();return}
     if(syncStatus === "bad" && lastError){
       html += '<div class="sync-error-banner" id="sync-error-banner">'+
@@ -1664,12 +1747,13 @@ function alertReview(){
   }
 
   function loadCardHTML(l){
-    var status = l.stage === "quarantined" ? {label:"Quarantined", tone:"alert"} : {label:"Washing", tone:"neutral"};
+    const pick=suggestion(l);
+    var status = pick?{label:"Review report",tone:"neutral"}:l.stage === "quarantined"  ? {label:"Quarantined", tone:"alert"} : {label:"Washing", tone:"neutral"};
     var packs = packsOf(l.id);
     var names = packs.map(function(p){return p.name;});
     var summary = names.length===0 ? "No packs added" : names.length<=2 ? names.join(", ") : names.slice(0,2).join(", ")+" +"+(names.length-2)+" more";
     return '<button class="card" data-open-load="'+l.id+'">'+
-      '<div class="card-top"><div class="card-id mono">💧 '+esc(l.id)+(l.cycleNo?' · WC'+esc(l.cycleNo):'')+'</div>'+
+      '<div class="card-top"><div class="card-id mono">💧 '+esc(l.id)+(l.cycleNo?' · WC'+esc(l.cycleNo):pick?' · '+esc(wc(pick.no)):'')+'</div>'+
       '<span class="badge badge-'+status.tone+'">'+esc(status.label)+'</span></div>'+
       '<div class="card-contents">'+esc(summary)+' <span style="color:var(--faint); font-weight:400;">('+packs.length+' pack'+(packs.length===1?'':'s')+')</span></div>'+
       '<div class="card-meta"><span>👤 '+esc(l.operator||"—")+'</span><span>🕒 '+fmtTime(l.createdAt)+'</span></div>'+
@@ -2182,7 +2266,7 @@ function alertReview(){
       body += '<div class="alert-box"><strong>⚠ Load quarantined</strong><br>'+esc(load.quarantineReason)+'</div>';
     } else if(load.stage === "washing"){
       body += state.confirming === "washer_result" ? washReview(load) :
-        '<button class="btn btn-primary" id="btn-washer-done">Review washer report</button>';
+        '<div class="tmark" role="status" id="liveThed">'+esc(liveLabel(load))+'</div><button class="btn btn-primary" id="btn-washer-done">Review washer report</button>';
     } else {
       body += summaryRow("Cycle no.", load.cycleNo, false, true);
     }
@@ -2210,7 +2294,7 @@ function alertReview(){
     document.getElementById("detail-close").onclick = closeDetail;
     document.getElementById("detail-overlay").onclick = function(e){ if(e.target.id==="detail-overlay") closeDetail(); };
     var btnWasher = document.getElementById("btn-washer-done");
-    if(btnWasher) btnWasher.onclick = function(){ state.confirming = "washer_result"; detailDraft = {}; render(); };
+    if(btnWasher) btnWasher.onclick = function(){ state.confirming = "washer_result"; detailDraft = {}; render();quickPoll(true); };
     if(state.confirming === "washer_result")bindWash(load);
   }
 
