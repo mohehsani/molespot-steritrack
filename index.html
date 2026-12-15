@@ -940,7 +940,7 @@ async function readCloud(){
  const tasks=[];
  for(const id of [wd,sd]){
    const path='/drives/'+drive+'/items/'+id;
-   const list=await graphFetch(path+'/children?$top=200&$select=id,name,size,eTag,webUrl');
+   const list=await graphFetch(path+'/children?$top=200&$select=id,name,size,eTag,webUrl,@microsoft.graph.downloadUrl');
    if(id===sd)oldFiles=0;
    const months=new Set([localDay(new Date()).slice(0,7),...state.sterBatches.map(b=>localDay(b.startTime).slice(0,7))]);
    for(const f of list.value){
@@ -948,18 +948,27 @@ async function readCloud(){
     if(id===sd&&!allMonths&&month&&!months.has(month[2]+'-'+month[1])){oldFiles++;continue}
     if(!(id===wd?/\.html?$/i:/\.pro$/i).test(f.name)||cloudSeen.has(f.id+f.eTag))continue;
     tasks.push(async()=>{
+     let stage='File details';
      try{
       check(f.size>0&&f.size<=250000,'Unexpected size');
       const url=new URL(f.webUrl);
       check(url.protocol==='https:'&&url.hostname==='molespot-my.sharepoint.com','Unexpected report link');
-      const g=await graphFetch('/drives/'+drive+'/items/'+encodeURIComponent(f.id)+'?$select=id,eTag,@microsoft.graph.downloadUrl');
+      stage='OneDrive download link';
+      const g=f['@microsoft.graph.downloadUrl']?f:await graphFetch('/drives/'+drive+'/items/'+encodeURIComponent(f.id));
+      check(g.id===f.id&&(!g.eTag||!f.eTag||g.eTag===f.eTag),'File changed. Check again');
+      check(g['@microsoft.graph.downloadUrl'],'Link not returned');
       const temp=new URL(g['@microsoft.graph.downloadUrl']);
-      check(temp.protocol==='https:'&&temp.hostname.endsWith('.sharepoint.com')&&g.eTag===f.eTag,'Check the updated file');
-      const res=await fetch(temp.href,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
-      check(res.ok,'Report download unavailable');
+      check(temp.protocol==='https:'&&temp.hostname.endsWith('.sharepoint.com'),'Unexpected download location');
+      stage='Download';
+      const res=await fetch(temp.href,{credentials:'omit',referrerPolicy:'no-referrer'});
+      check(res.ok,'HTTP '+res.status);
+      stage='Verify report';
       await decodeFile(f.name,await res.arrayBuffer(),f.webUrl);
       cloudSeen.add(f.id+f.eTag);
-     }catch(e){problems.set(f.name,'Could not verify '+f.name.slice(-52));}
+     }catch(e){
+       const reason=String(e.message||'').slice(0,120);
+       problems.set(f.name,stage+' · '+(/^[A-Za-z0-9 .(),_-]+$/.test(reason)?reason:'Check access or try again'));
+     }
     });
    }
  }
@@ -967,7 +976,7 @@ async function readCloud(){
  await Promise.all(Array.from({length:3},async()=>{while(tasks.length){
    await tasks.shift()();count++;if(count%12===0){syncNote='Reading reports · '+count+' of '+total;note()}
  }}));
- syncNote='OneDrive checked at '+localClock(new Date());refreshAt=Date.now();
+ syncNote=(problems.size?'OneDrive needs review · ':'OneDrive checked at ')+localClock(new Date());refreshAt=Date.now();
  }catch(e){syncErr='OneDrive unavailable. Check your account and folder access, or open files directly.';syncNote='Sync incomplete'}
  finally{reading=false;note();if(!formOpen()&&['thed','active'].includes(state.tab)&&!document.activeElement?.closest('#reportSearch'))render()}
 }
