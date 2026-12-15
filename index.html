@@ -212,6 +212,17 @@ body{font-variant-numeric:tabular-nums}.header{padding-top:calc(14px + env(safe-
 .stats{align-items:stretch;margin:14px 0}.stats div{flex:1;min-width:0;font-size:12px;color:#475e66;background:#f2f7f7;border-radius:10px;padding:12px}.stats b{font-size:24px;color:#174247;display:block;margin-bottom:3px}
 .tcard p{line-height:1.5}.amber{background:#f3efdf;color:#75530f}.filelink{display:inline-block;text-decoration:none;margin-right:8px}.tools form{flex:1;min-width:0}.tools .input{min-width:0;font-size:14px}.tools select{max-width:39%}.syncLine{justify-content:space-between;padding:10px 12px;background:#e1eeed;color:#224b4c;font-size:13px;border-radius:9px;margin-bottom:10px}.syncLine button{color:#035951;font-weight:700;border:none;background:transparent;white-space:nowrap;padding:6px}.sheet-body .tcard{margin:12px 0}.tmeta b,.tcard,.sheet-body{overflow-wrap:anywhere}.tbutton:disabled{opacity:.5;cursor:default}.tab{min-height:45px}.tnote{background:#e1f0eb;color:#125847}.tmeta{line-height:1.5}.tcard .tstatus{flex-shrink:0}
 @media(max-width:550px){.tools{flex-wrap:wrap}.tools form{flex-basis:100%}.tools select{max-width:none}.stats div{padding:10px 7px}.tabs{display:grid;grid-template-columns:repeat(5,1fr)}.tab{min-width:0;font-size:11px;line-height:1.25;padding:4px 1px}.title{font-size:27px}.eyebrow{font-size:10px}.tbutton{font-size:13px;padding:10px}.sheet-body{padding:13px}.signed-in-as{overflow-wrap:anywhere}}
+
+.vday{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;border-radius:14px;padding:14px 16px;margin-bottom:13px;line-height:1.55;font-size:13px;border:1px solid;border-left-width:5px}
+.vday strong{font-size:18px;display:block;line-height:1.4}
+.vday .eyebrow{color:inherit;margin:0 0 3px}
+.vday.good{background:#e4f6ee;color:#095f49;border-color:#198260}
+.vday.hold{background:#fff2ef;color:#8b2821;border-color:#c64837}
+.vday .tbutton{background:#fff;color:inherit;border-color:currentColor}
+.vproof{padding-top:10px;border-top:1px solid #d9e5e4;margin-top:10px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.vproof .checkbox-row{margin:10px 0}
+.vproof .tbutton{margin:5px 0}
+.vfail{color:#972a20}.vpass{color:#006952}.vmsg{width:100%;font-weight:600}
 </style>
 </head>
 <body>
@@ -391,9 +402,154 @@ body{font-variant-numeric:tabular-nums}.header{padding-top:calc(14px + env(safe-
       _itemId: itemId,
     };
   }
+// Daily Euroklav controls. A USB import cannot create a pass.
+const isVac=c=>/^vacuum test$/i.test(String(c.checkType||'').trim());
+const clinicToday=()=>localDay(new Date());
+let vacuumDay=clinicToday(),vacAlert='',checksReadAt=0;
+function safeVac(x){
+ if(!x)return {};
+ try{const v=JSON.parse(x);return v&&typeof v==='object'?v:{invalid:true}}catch{return {invalid:true}}
+}
+function dailyItem(item){
+ const c=fieldsToCheck(item.fields,item.id);
+ c._tag=item.eTag;c.vac=safeVac(item.fields.VacuumReport);c.vkey=item.fields.VacuumKey||'';
+ c.created=item.fields.Created||c.checkDate;
+ return c;
+}
+async function reloadChecks(){
+ const page=await graphFetch('/sites/'+siteId+'/lists/SteriTrackDailyChecks/items?expand=fields&$top=1000',{cache:'no-store'});
+ check(Array.isArray(page.value),'Unable to read daily checks');
+ state.checks=page.value.map(dailyItem).sort((a,b)=>Date.parse(b.checkDate)-Date.parse(a.checkDate)||Number(b._itemId)-Number(a._itemId));
+ checksReadAt=Date.now();
+}
+function vacDay(c){return c.checkDate&&Number.isFinite(Date.parse(c.checkDate))?localDay(c.checkDate):''}
+function dayTests(day){return state.checks.filter(c=>isVac(c)&&vacDay(c)===day)}
+function vacuumStatus(){
+ const day=clinicToday(),tests=dayTests(day).sort((a,b)=>Date.parse(b.checkDate)-Date.parse(a.checkDate)||Number(b._itemId)-Number(a._itemId)),c=tests[0];
+ const result=(title,ok=false)=>({c,ok,title,day});
+ if(!c)return result('Vacuum test outstanding');
+ if(!checksReadAt||Date.now()-checksReadAt>90000||Date.now()<checksReadAt)return result('Refresh daily checks');
+ if(c.result==='Fail')return result('Vacuum test failed');
+ if(c.result!=='Pass'||!String(c.operator||'').trim()||Date.parse(c.checkDate)>Date.now()||!Number.isFinite(Date.parse(c.created))||localDay(c.created)!==day||tests.some(k=>k.result!=='Pass'&&Date.parse(k.checkDate)>=Date.parse(c.checkDate)))return result('Check vacuum test details');
+ const [st]=vacMatch(c);
+ if(st==='Conflict'||st==='Result mismatch'||st==='Check timing'||st==='Review report')return result('Vacuum report needs review');
+ return result('Vacuum test passed',true);
+}
+function vacuumBanner(){
+ const {c,ok,title,day}=vacuumStatus();
+ return '<section role="status" class="vday '+(ok?'good':'hold')+'"><div><div class="eyebrow">Euroklav · '+dayDisplay(day)+'</div><strong>'+esc(title)+'</strong>'+
+ (c?'<div>'+esc(c.operator)+' · recorded '+esc(localClock(c.checkDate))+'</div>':'')+
+ '<div>'+(ok?'Daily check recorded.':'New steriliser batches locked. Thed washing is available.')+'</div></div>'+
+ '<button class="tbutton" id="vacRecord">'+(c?'Record repeat test':'Log vacuum test')+'</button>'+
+ (vacAlert?'<div class="vmsg">'+esc(vacAlert)+'</div>':'')+'</section>';
+}
+function startCheck(vac=false){
+ state.tab='checks';state.checksMonth=currentMonthKey();
+ newCheckDraft={date:clinicToday(),checkType:vac?'Vacuum Test':'',operator:'',result:null,notes:'',vno:''};
+ state.showNewCheck=true;render();
+}
+function validVacDraft(d){
+ return !isVac(d)||(d.date===clinicToday()&&(!d.vno||(/^\d{1,6}$/.test(d.vno)&&+d.vno>0)));
+}
+function vacuumChanged(){
+ if(!siteId||blocked||busy||!cfg().length)return;
+ if(vacuumDay!==clinicToday()){
+  vacuumDay=clinicToday();vacAlert='';checksReadAt=0;
+  if(state.showNewBatch)closeNewBatch();
+  if(state.showNewCheck&&isVac(newCheckDraft))closeNewCheck();
+  if(!formOpen()){state.checksMonth=currentMonthKey();render()}
+ }
+}
+setInterval(vacuumChanged,3000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)vacuumChanged()});
+async function gateBatch(batch){
+ try{await reloadChecks();vacAlert=''}catch{
+  checksReadAt=0;vacAlert='Could not verify the latest result. Reconnect and refresh before starting a batch.';
+ }
+ if(!vacuumStatus().ok||localDay(batch.startTime)!==clinicToday()){
+  if(!vacAlert)vacAlert='Batch not saved. Check the latest vacuum test for today.';
+  state.showNewBatch=false;detailDraft={};state.addingField=null;
+  return false;
+ }
+ return true;
+}
+function readVacuum(s){
+ const good=/^\s*VACUUM TEST SUCCESSFUL\s*$/im.test(s);
+ const bad=/^\s*VACUUM TEST (?:NOT SUCCESSFUL|FAILED|UNSUCCESSFUL)[!. ]*\s*$/im.test(s);
+ const interrupted=/abort|interrupt|warning|error|stopped|cancel|failure|not successful|unsuccessful|failed/i.test(s);
+ const leak=(s.match(/Leakage rate\s*:\s*([\d.,]+\s*mbar\/min)/i)||[])[1]||'';
+ return {vacResult:good&&!interrupted&&leak?'Pass':bad&&!good?'Fail':'Unclear',leak};
+}
+function vacMatch(c){
+ const v=c.vac||{},day=vacDay(c),same=dayTests(day);
+ if(v.invalid||!day||!!v.report!==!!c.vkey)return ['Conflict'];
+ const available=[...euros.values()].filter(x=>x.vacuum&&x.date===day&&x.sn===cfg()[5]);
+ const no=v.number||v.report?.number;
+ const candidates=available.filter(x=>!no||Number(no)===Number(x.number));
+ if(!no&&(same.length!==1||available.length>1)&&available.length)return ['Review repeats'];
+ if(no&&same.some(x=>x!==c&&Number(x.vac?.number||x.vac?.report?.number)===Number(no)))return ['Conflict'];
+ if(candidates.length>1)return ['Conflict'];
+ const r=candidates[0]||v.report;
+ if(!r)return [available.length?'Check number':'Awaiting USB import'];
+ if(!r.vacuum||r.date!==day||r.sn!==cfg()[5]||EuroConflict.has(r.key)||state.checks.some(x=>x!==c&&x.vkey===r.key)||v.report&&(r.key!==c.vkey||v.report.sha!==r.sha))return ['Conflict',r];
+ if(!['Pass','Fail'].includes(r.vacResult))return ['Review report',r];
+ if(r.vacResult!==c.result)return ['Result mismatch',r];
+ if(r.end<r.start||r.end>localClock(c.checkDate))return ['Check timing',r];
+ return [v.report?'Linked':'Check match',r];
+}
+function vacuumReview(c){
+ const [st,r]=vacMatch(c);
+ const id=esc(c._itemId),pending=st==='Awaiting USB import',review=st==='Check match',linked=st==='Linked';
+ return '<div class="vproof"><b class="'+(linked?'vpass':review||pending?'':'vfail')+'">'+esc(st)+'</b>'+
+ (c.vac?.number?' · Test no. '+esc(c.vac.number):'')+
+ (r?'<div class="tsub">USB · '+esc(r.start)+' – '+esc(r.end)+' · '+esc(r.vacResult)+' · no. '+esc(r.number)+(r.leak?' · '+esc(r.leak):'')+'</div>'+traceLink(r.sha):'')+
+ (linked?'<p class="tsub">Reviewed by '+esc(c.vac.reviewer)+' · '+esc(fmtTime(c.vac.reviewed))+'</p>':
+ review?'<label class="checkbox-row"><input type="checkbox" data-vconfirm="'+id+'"> I checked the original vacuum test, time, number and result.</label><button type="button" class="tbutton teal" data-vlink="'+id+'" disabled>Link vacuum report</button>':
+ st==='Review repeats'?'<p>Multiple tests on this date. Check the original reports. No automatic pairing.</p>':
+ pending?'':'<p>Compare the original and the check. Keep the recorded result unchanged.</p>')+'</div>';
+}
+function bindVacuum(){
+ const entry=document.getElementById('vacRecord');
+ if(entry)entry.onclick=()=>startCheck(true);
+ document.querySelectorAll('[data-vmonth]').forEach(b=>b.onclick=()=>{state.checksMonth=b.dataset.vmonth;state.tab='checks';render()});
+ document.querySelectorAll('[data-vlink]').forEach(btn=>{
+  const target=btn.dataset.vlink,box=btn.parentElement.querySelector('[data-vconfirm]');
+  const get=()=>state.checks.find(c=>String(c._itemId)===target);
+  const original=get(),[initial,r0]=vacMatch(original);
+  box.onchange=()=>btn.disabled=!box.checked;
+  btn.onclick=()=>{if(!box.checked||initial!=='Check match')return;
+   persist(async()=>{
+    await reloadChecks();
+    const c=get();check(c&&c._tag===original._tag,'The daily record changed. Check it again.');
+    const [st,r]=vacMatch(c);
+    check(st==='Check match'&&r.sha===r0.sha,'The evidence changed. Check the original again.');
+    const v={...c.vac,report:r,reviewer:activeAccount.username||activeAccount.name,reviewed:new Date().toISOString()};
+    await guardedPatch('SteriTrackDailyChecks',c,{VacuumReport:JSON.stringify(v),VacuumKey:r.key});
+    c.vac=v;c.vkey=r.key;
+   });
+  };
+ });
+}
+function vacReportButton(r){
+ const cs=dayTests(r.date);
+ const target=cs.find(c=>c.vkey===r.key)||cs.find(c=>vacMatch(c)[1]?.key===r.key);
+ const label=target?vacMatch(target)[0]:cs.length?'Review repeats':'No daily entry';
+ return '<p>'+esc(label)+'</p>'+(cs.length?'<button class="tbutton" data-vmonth="'+esc(r.date.slice(0,7))+'">Review daily checks</button>':'');
+}
+function vacSummary(){
+ const group=new Map();
+ for(const c of state.checks.filter(isVac)){
+  if(!vacDay(c))continue;
+  const st=vacMatch(c)[0];
+  if(st==='Linked'||st==='Awaiting USB import')continue;
+  const m=monthKey(c.checkDate);group.set(m,(group.get(m)||0)+1);
+ }
+ return group.size?'<div class="vproof">Vacuum checks to review<div class="tbar">'+[...group].map(([m,n])=>'<button class="tbutton" data-vmonth="'+esc(m)+'">'+esc(m)+' · '+n+'</button>').join('')+'</div></div>':'';
+}
+
   function checkToFields(c){
     return {
-      Title: c.id, CheckType: c.checkType||"", CheckDate: c.checkDate||null,
+       ...(c.vac?{VacuumReport:JSON.stringify(c.vac)}:{}),Title: c.id, CheckType: c.checkType||"", CheckDate: c.checkDate||null,
       Result: c.result||"", Operator: c.operator||"", Notes: c.notes||"",
     };
   }
@@ -450,7 +606,7 @@ body{font-variant-numeric:tabular-nums}.header{padding-top:calc(14px + env(safe-
       try { listsObj[cat] = JSON.parse(item.fields.Values || "[]"); } catch(e){ listsObj[cat] = []; }
     });
     var checks = (checksRes.value||[]).map(function(item){
-      var c = fieldsToCheck(item.fields, item.id);
+      var c = dailyItem(item);
       checkItemIds[c.id] = item.id;
       return c;
     });
@@ -463,7 +619,7 @@ body{font-variant-numeric:tabular-nums}.header{padding-top:calc(14px + env(safe-
     listsObj.checkTypes=[...new Set([...DEFAULT_LISTS.checkTypes,...listsObj.checkTypes.filter(v=>!v.includes('AXCP120'))])];
     check(Array.isArray(listsObj.equipmentSources)&&listsObj.equipmentSources.length===6,'Equipment configuration missing');
     serial=listsObj.equipmentSources[3];prefix=listsObj.equipmentSources[4];state.lists=listsObj;
-    state.checks = checks.sort(function(a,b){ return (b.checkDate||"").localeCompare(a.checkDate||""); });
+    checksReadAt=Date.now();vacAlert="";state.checks = checks.sort(function(a,b){ return (b.checkDate||"").localeCompare(a.checkDate||""); });
   }
 
   async function createWasherLoadRemote(load, packs){
@@ -590,7 +746,7 @@ body{font-variant-numeric:tabular-nums}.header{padding-top:calc(14px + env(safe-
   function nextCheckId(){
     var stamp = todayStamp();
     var todays = state.checks.filter(function(c){ return c.id.indexOf(stamp) !== -1; });
-    return "DC-" + stamp + "-" + String(todays.length+1);
+    return "DC-" + stamp + "-" + uid().slice(0,8).toUpperCase();
   }
 
   function isActiveLoad(l){ return l.stage === "washing"; }
@@ -858,7 +1014,7 @@ function readEuro(s){
  const complete=!vacuum&&/^ *PROGRAM SUCCESSFULLY COMPLETED! *\r?$/m.test(s)&&!/(abort|interrupted|warning|failure|stopped|unsuccessful|error|not successful)/i.test(s);
  const detail=complete?['Temperature','Pressure','Steril. time'].map(k=>one(new RegExp('^'+k.replace('.','\\.')+' +: *([^\\r\\n]+)','gm'))):[];
  const method=(s.match(/Program *:[^\r\n]+\r?\n +([^\r\n]+)/)||[])[1]||'';
- return {sn,program,method:method.trim(),number,date,start,end,crc,complete,vacuum,detail,key:sn+'-'+date+'-'+Number(number)};
+ return {...(vacuum?readVacuum(s):{}),sn,program,method:method.trim(),number,date,start,end,crc,complete,vacuum,detail,key:sn+'-'+date+'-'+Number(number)};
 }
 const batchKey=(b,no=b.sterId)=>no&&b.startTime?cfg()[5]+'-'+localDay(b.startTime)+'-'+Number(no):'';
 function fitsEuro(b,r){
@@ -879,7 +1035,7 @@ function traceLink(k){
  return l?'<a class="tbutton filelink" href="'+esc(l)+'" target="_blank" rel="noopener noreferrer">Original in OneDrive ↗</a>':'';
 }
 function euroCard(r){
- return '<div class="tmeta">'+[['Program',r.program+' '+r.method],['Started',dayDisplay(r.date)+' · '+r.start],['Ended',r.end],...r.detail.map((v,i)=>[['Temperature','Pressure','Sterilisation'][i],v])].map(([k,v])=>'<div>'+k+'<b>'+esc(v)+'</b></div>').join('')+'</div><div class="tsub">'+esc(r.sn+' · Batch '+r.number+' · '+r.crc)+'</div>'+traceLink(r.sha);
+ return '<div class="tmeta">'+[['Program',r.program+' '+r.method],['Started',dayDisplay(r.date)+' · '+r.start],['Ended',r.end],...(r.vacuum?[['Machine result',r.vacResult],['Leakage rate',r.leak||'See original']]:[]),...r.detail.map((v,i)=>[['Temperature','Pressure','Sterilisation'][i],v])].map(([k,v])=>'<div>'+k+'<b>'+esc(v)+'</b></div>').join('')+'</div><div class="tsub">'+esc(r.sn+' · Batch '+r.number+' · '+r.crc)+'</div>'+traceLink(r.sha);
 }
 function euroDetail(b){
  if(!b.sterId)return '';
@@ -942,7 +1098,7 @@ async function readCloud(){
    const path='/drives/'+drive+'/items/'+id;
    const list=await graphFetch(path+'/children?$top=200&$select=id,name,size,eTag,webUrl,@microsoft.graph.downloadUrl');
    if(id===sd)oldFiles=0;
-   const months=new Set([localDay(new Date()).slice(0,7),...state.sterBatches.map(b=>localDay(b.startTime).slice(0,7))]);
+   const months=new Set([localDay(new Date()).slice(0,7),...state.sterBatches.map(b=>localDay(b.startTime).slice(0,7)),...state.checks.filter(isVac).map(c=>vacDay(c).slice(0,7))]);
    for(const f of list.value){
     const month=f.name.match(/^(\d{2})_(\d{4})_/);
     if(id===sd&&!allMonths&&month&&!months.has(month[2]+'-'+month[1])){oldFiles++;continue}
@@ -978,7 +1134,7 @@ async function readCloud(){
  }}));
  syncNote=(problems.size?'OneDrive needs review · ':'OneDrive checked at ')+localClock(new Date());refreshAt=Date.now();
  }catch(e){syncErr='OneDrive unavailable. Check your account and folder access, or open files directly.';syncNote='Sync incomplete'}
- finally{reading=false;note();if(!formOpen()&&['thed','active'].includes(state.tab)&&!document.activeElement?.closest('#reportSearch'))render()}
+ finally{reading=false;note();if(!formOpen()&&!document.querySelector('[data-vconfirm]:checked')&&['thed','active','checks','pool'].includes(state.tab)&&!document.activeElement?.closest('#reportSearch'))render()}
 }
 function openReportsPanel(){
  const batches=state.sterBatches.filter(b=>b.sterId);
@@ -994,7 +1150,7 @@ function openReportsPanel(){
  details:meta(r)+traceLink(r.sha)+(load?'<button class="tbutton" data-open-load="'+esc(load.id)+'">Open '+esc(load.id)+'</button>':'<p class="tsub">'+(st==='Available'?'Match this report in the open wash after checking the physical load.':'Review only. No load has been assigned.')+'</p>')};
  }):[
  ...matching.map(([b,st,r])=>({title:'Batch '+b.sterId,sub:dayDisplay(localDay(b.startTime))+' · '+b.program,st,find:b.id,details:(r?euroCard(r):'')+'<button class="tbutton" data-open-batch="'+esc(b.id)+'">Review '+esc(b.id)+'</button>'})),
- ...[...euros.values()].filter(r=>!seen.has(r.key)).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start)).map(r=>({title:r.vacuum?'Vacuum test':'Batch '+r.number,sub:dayDisplay(r.date)+' · '+r.start+' · '+r.program,st:EuroConflict.has(r.key)?'Conflict':r.vacuum?'Test':!r.complete?'Review':'Unassigned',details:euroCard(r)}))];
+ ...[...euros.values()].filter(r=>!seen.has(r.key)).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start)).map(r=>({title:r.vacuum?'Vacuum test':'Batch '+r.number,sub:dayDisplay(r.date)+' · '+r.start+' · '+r.program,st:EuroConflict.has(r.key)?'Conflict':r.vacuum?'Test':!r.complete?'Review':'Unassigned',details:euroCard(r)+(r.vacuum?vacReportButton(r):'')}))];
  const pick=rows.filter(x=>(which==='All'||x.st===which)&&(!reportQ||[x.title,x.sub,x.find].join(' ').toLowerCase().includes(reportQ.toLowerCase())));
  const btn=(id,label)=>'<button class="pick '+(reportPage===id?'chosen':'')+'" data-source="'+id+'">'+label+'</button>';
  const stats=reportPage==='washer'?[[arr.length,'Reports'],[arr.filter(r=>linked(r)?.thed?.report).length,'Linked'],[flags,'Stopped or conflicting']]:[[euros.size,'Reports'],[linkedCount,'Linked'],[pending,'Awaiting USB import']];
@@ -1003,7 +1159,8 @@ function openReportsPanel(){
  (syncErr?'<p class="warn-text">'+esc(syncErr)+'</p>':'')+
  (problems.size?'<details class="alert-box"><summary>'+problems.size+' files need review</summary>'+[...problems].slice(0,25).map(([k,v])=>'<p>'+esc(k.slice(-52))+' · '+esc(v)+'</p>').join('')+'</details>':'')+
  '<p>'+(reportPage==='washer'?'Start the wash in SteriTrack. Review the matching Standard report before confirming. Commissioning cycles are for reference.':'USB only · Enter the number on the Euroklav screen on the day. Reports become available after the next USB import, which may be weeks later. Check suggested matches against the original before linking. Linking never releases a pack.')+'</p>'+
- (reportPage==='euro'&&oldFiles?'<p class="tsub">Checking this month and months with recorded batches. '+oldFiles+' earlier files are available.</p><button class="tbutton" id="older" '+(reading?'disabled':'')+'>Read earlier USB files</button>':'')+
+ (reportPage==='euro'?vacSummary():'')+
+ (reportPage==='euro'&&oldFiles?'<p class="tsub">Checking this month and months with saved batches or vacuum checks. '+oldFiles+' earlier files are available.</p><button class="tbutton" id="older" '+(reading?'disabled':'')+'>Read earlier USB files</button>':'')+
  '<div class="tools"><form id="reportSearch"><input class="input" type="search" placeholder="Find a cycle or date" aria-label="Find a cycle or date" value="'+esc(reportQ)+'"><button class="tbutton">Find</button></form><select class="input" id="filterReports" aria-label="Filter reports by status">'+[...new Set(['All',which,...rows.map(x=>x.st)])].map(v=>'<option '+(v===which?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></div></section>'+
  pick.slice(0,shown).map(x=>'<details class="tcard"><summary><span><b class="mono">'+esc(x.title)+'</b><br><small>'+esc(x.sub)+'</small></span><span class="tstatus '+(/Review|Conflict|Stopped/.test(x.st)?'tred':x.st==='Linked'?'':'amber')+'">'+esc(x.st)+'</span></summary>'+x.details+'</details>').join('')+
  (!pick.length?'<div class="tcard tsub">No matching reports. Check the selected folder and filters.</div>':'')+
@@ -1043,6 +1200,7 @@ function alertReview(){
       '</div>';
     }
     html += '<div class="content">';
+    if(['active','pool','checks'].includes(state.tab))html+=vacuumBanner();
     if(state.tab==="thed"){html+=openReportsPanel();}else if(state.tab === "active"){
       html+=alertReview();
       if(activeCount === 0) html += emptyStateHTML();
@@ -1070,7 +1228,7 @@ function alertReview(){
     html += '</div>';
 
     root.innerHTML = html;
-    bindHeaderEvents();bindInbox();reportEvents();
+    bindHeaderEvents();bindInbox();reportEvents();bindVacuum();
     const open=document.getElementById('activeReports');if(open)open.onclick=()=>{state.tab='thed';render()};
     bindCardEvents();
 
@@ -1117,7 +1275,7 @@ function alertReview(){
   }
   function bindHeaderEvents(){
     document.getElementById("btn-new-load").onclick = function(){
-      if(state.tab === "checks"){ state.showNewCheck = true; } else { state.tab='active';state.showNew = true; }
+      if(state.tab === "checks"){ return startCheck(); } else { state.tab='active';state.showNew = true; }
       render();
     };
     Array.prototype.forEach.call(document.querySelectorAll(".tab"), function(btn){
@@ -1195,7 +1353,7 @@ function alertReview(){
       };
     });
     var startBatchBtn = document.getElementById("btn-start-batch");
-    if(startBatchBtn) startBatchBtn.onclick = function(){ state.showNewBatch = true;detailDraft={};render(); };
+    if(startBatchBtn) startBatchBtn.onclick = function(){ if(!vacuumStatus().ok)return render();state.showNewBatch = true;detailDraft={};render(); };
     // History
     var monthInput = document.getElementById("month-input");
     if(monthInput) monthInput.onchange = function(){ state.exportMonth = monthInput.value; render(); };
@@ -1261,7 +1419,7 @@ function alertReview(){
       });
       html += '</div>';
     });
-    html += '<div class="btn-row" style="margin-top:12px;"><button class="btn btn-primary" id="btn-start-batch" '+(selectedCount>0?"":"disabled")+'>Record steriliser start batch ('+selectedCount+' selected)</button></div>';
+    html += '<div class="btn-row" style="margin-top:12px;"><button class="btn btn-primary" id="btn-start-batch" '+(selectedCount>0&&vacuumStatus().ok?"":"disabled")+'>Record steriliser start batch ('+selectedCount+' selected)</button></div>';
     return html;
   }
 
@@ -1395,13 +1553,18 @@ function alertReview(){
       '<span class="badge badge-'+(pass?"sterile":"alert")+'">'+esc(c.result)+'</span></div>'+
       '<div class="card-contents">'+esc(c.checkType)+'</div>'+
       '<div class="card-meta"><span>👤 '+esc(c.operator||"—")+'</span><span>🕒 '+fmtTime(c.checkDate)+'</span></div>'+
+      (isVac(c)?vacuumReview(c):"")+
       (c.notes ? '<div style="font-size:13px; color:var(--alert); margin-top:8px;">'+esc(c.notes)+'</div>' : '')+
     '</div>';
+  }
+  function vacExport(c){
+    const [st,r]=vacMatch(c);
+    return [st,r?'USB '+r.date+' '+r.start+' · no. '+r.number+' · '+r.vacResult+' '+r.leak:'',c.vac?.reviewer,c.vac?.reviewed,c.vac?.report?.sha].filter(Boolean).join(' · ');
   }
   function checksMonthExportRows(){
     return state.checks
       .filter(function(c){ return monthKey(c.checkDate) === state.checksMonth; })
-      .map(function(c){ return {id:c.id, type:c.checkType, result:c.result, operator:c.operator, when:fmtTime(c.checkDate), notes:c.notes||""}; });
+      .map(function(c){ return {id:c.id, type:c.checkType, result:c.result, operator:c.operator, when:fmtTime(c.checkDate), notes:[c.notes,isVac(c)?vacExport(c):''].filter(Boolean).join(' · ')}; });
   }
   function exportChecksExcel(){
     var rows = checksMonthExportRows();
@@ -1434,15 +1597,16 @@ function alertReview(){
   function newCheckSheetHTML(){
     var d = newCheckDraft;
     var needsNotes = d.result === "Fail" || /conductivity|efficacy/i.test(d.checkType);
-    var canSave = d.date && d.checkType && d.result && d.operator && (!needsNotes || (d.notes||"").trim());
+    var canSave = validVacDraft(d)&&d.date && d.checkType && d.result && d.operator && (!needsNotes || (d.notes||"").trim());
     return '<div class="overlay" id="new-check-overlay"><div class="sheet">'+
       '<div class="sheet-header"><div class="sheet-title display">New daily check</div><button class="sheet-close" id="new-check-close">✕</button></div>'+
       '<div class="sheet-body">'+
-        '<div class="field"><span class="field-label">Date</span><input type="date" class="input" id="nc-date" value="'+esc(d.date)+'"></div>'+
+        '<div class="field"><span class="field-label">Date</span><input type="date" class="input" id="nc-date" '+(isVac(d)?'disabled':'')+' value="'+esc(d.date)+'"></div>'+
         comboFieldHTML("nc-type", "Check type", d.checkType, state.lists.checkTypes, "Select check type…")+
+        (isVac(d)?'<div class="field"><span class="field-label">Vacuum test number, if shown</span><input id="vno" type="text" inputmode="numeric" class="input" maxlength="6" value="'+esc(d.vno||'')+'" placeholder="Optional"><p class="tsub">Use the number on the Euroklav for this test. Record each result when the test ends. A USB report is not required today.</p></div>':'')+
         '<div class="field"><span class="field-label">Result</span>'+ynRowHTML("nc-result", d.result, ["Pass","Fail"])+'</div>'+
         comboFieldHTML("nc-operator", "Operator", d.operator, state.lists.operators, "Select your name…")+
-        (needsNotes ? '<div class="field"><span class="field-label">Record measured value in µS/cm and sampling point, test details or reason for failure</span><input class="input" id="nc-notes" value="'+esc(d.notes||"")+'"></div>' : '')+
+        (needsNotes ? '<div class="field"><span class="field-label">'+(isVac(d)?'Failure details and action taken':'Measured value and sampling point, test details or reason for failure')+'</span><input class="input" id="nc-notes" value="'+esc(d.notes||"")+'"></div>' : '')+
       '</div>'+
       '<div class="sheet-footer"><button class="btn btn-primary" id="new-check-save" '+(canSave?"":"disabled")+'>Save check</button></div>'+
     '</div></div>';
@@ -1459,20 +1623,29 @@ function alertReview(){
     document.getElementById("new-check-overlay").onclick = function(e){ if(e.target.id==="new-check-overlay") closeNewCheck(); };
     var dateInput = document.getElementById("nc-date");
     if(dateInput) dateInput.onchange = function(){ newCheckDraft.date = dateInput.value; render(); };
-    bindComboField("nc-type", "checkTypes", function(v){ newCheckDraft.checkType=v; render(); }, render);
-    bindYnRow("nc-result", function(v){ newCheckDraft.result=v; render(); });
+    bindComboField("nc-type", "checkTypes", function(v){ newCheckDraft.checkType=v; newCheckDraft.result=null;newCheckDraft.notes='';newCheckDraft.vno='';if(isVac(newCheckDraft))newCheckDraft.date=clinicToday();render(); }, render);
+    bindYnRow("nc-result", function(v){ newCheckDraft.result=v;if(isVac(newCheckDraft)&&v==='Pass')newCheckDraft.notes=''; render(); });
     bindComboField("nc-operator", "operators", function(v){ newCheckDraft.operator=v; render(); }, render);
     var notesInput = document.getElementById("nc-notes");
-    if(notesInput) notesInput.oninput = function(){ newCheckDraft.notes = notesInput.value;
-      saveBtn.disabled=!(newCheckDraft.date&&newCheckDraft.checkType&&newCheckDraft.result&&newCheckDraft.operator&&notesInput.value.trim()); };
-    var saveBtn = document.getElementById("new-check-save");
-    if(saveBtn) saveBtn.onclick = function(){
-      var check = {
-        id: nextCheckId(), checkType: newCheckDraft.checkType, result: newCheckDraft.result,
-        operator: newCheckDraft.operator, notes: newCheckDraft.notes||"",
-        checkDate: new Date(newCheckDraft.date + "T" + new Date().toTimeString().slice(0,8)).toISOString(),
-      };
-      persist(async()=>{await createCheckRemote(check);state.checks.unshift(check);closeNewCheck()});
+    const saveBtn=document.getElementById('new-check-save'),vn=document.getElementById('vno'),d=newCheckDraft;
+    function ready(){
+      return validVacDraft(d)&&d.date&&d.checkType&&d.operator&&d.result&&
+       (!(d.result==='Fail'||/conductivity|efficacy/i.test(d.checkType))||String(d.notes||'').trim());
+    }
+    if(vn)vn.oninput=()=>{d.vno=vn.value.trim();saveBtn.disabled=!ready()};
+    if(notesInput)notesInput.oninput=()=>{d.notes=notesInput.value;saveBtn.disabled=!ready()};
+    saveBtn.onclick=()=>{
+      if(!ready())return;
+      const c={id:nextCheckId(),checkType:d.checkType,result:d.result,operator:d.operator,notes:d.notes||'',
+       checkDate:isVac(d)?new Date().toISOString():new Date(d.date+'T'+new Date().toTimeString().slice(0,8)).toISOString()};
+      if(isVac(d)&&d.vno)c.vac={number:d.vno};
+      persist(async()=>{
+       await createCheckRemote(c);
+       await reloadChecks();
+       const stored=state.checks.find(x=>String(x._itemId)===String(checkItemIds[c.id]));
+       check(stored&&stored.id===c.id&&stored.result===c.result&&stored.operator===c.operator&&stored.checkType===c.checkType&&(!isVac(c)||vacDay(stored)===d.date&&stored.vac.number===c.vac?.number),'Could not verify saved daily check');
+       vacAlert='';state.checksMonth=d.date.slice(0,7);closeNewCheck();
+      });
     };
   }
 
@@ -1700,6 +1873,7 @@ function alertReview(){
       html += '</div>';
     });
     html += comboFieldHTML("nb-program", "Steriliser program", program, state.lists.sterPrograms, "Select steriliser program…");
+    html+='<p class="tsub">The latest saved vacuum check will be verified again before recording this batch.</p>';
     if(!allClass1Set) html += '<div class="warn-text">Every pack needs its Class 1 indicator confirmed before starting the steriliser.</div>';
     html += '</div><div class="sheet-footer"><button class="btn btn-primary" id="new-batch-start" '+(canSubmit?"":"disabled")+'>Record steriliser start</button></div></div></div>';
     return html;
@@ -1722,6 +1896,7 @@ function alertReview(){
       };
       persist(async()=>{
        check(selectedPacks.length===selectedIds.length&&selectedPacks.every(p=>poolPacks().includes(p)),'Selection has changed');
+       if(!await gateBatch(batch))return;
        await createSterBatchRemote(batch);
        for(const p of selectedPacks)await changePack(p,{class1:'Y',sterBatchId:batch.id,status:'assigned'});
        state.sterBatches.unshift(batch);state.poolSelection={};state.openBatchId=batch.id;closeNewBatch();
@@ -1939,7 +2114,7 @@ function alertReview(){
   function startPolling(){
     stopPolling();
     pollTimer = setInterval(function(){
-      if(blocked || state.tab==="thed" || busy || state.showNewCheck || state.openLoadId || state.openBatchId || state.showNew || state.showNewBatch || state.confirming || state.addingField) return;
+      if(blocked || document.querySelector('[data-vconfirm]:checked') || state.tab==="thed" || busy || state.showNewCheck || state.openLoadId || state.openBatchId || state.showNew || state.showNewBatch || state.confirming || state.addingField) return;
       fetchAllData().then(function(){ markSync(true); render(); }).catch(function(e){ console.error(e); markSync(false, e); });
     }, 25000);
   }
@@ -1960,7 +2135,7 @@ function alertReview(){
       msalInstance.setActiveAccount(activeAccount);
       root.innerHTML = connectingScreenHTML("Connecting to your SharePoint site…");
       await resolveSiteId();
-      for(const [list,p] of [['SteriTrackLoads','Thed'],['SteriTrackSterBatches','Euroklav']]){
+      for(const [list,p] of [['SteriTrackLoads','Thed'],['SteriTrackSterBatches','Euroklav'],['SteriTrackDailyChecks','Vacuum']]){
         const cols=(await graphFetch('/sites/'+siteId+'/lists/'+list+'/columns')).value;
         check(cols.some(c=>c.name===p+'Report'&&c.text?.allowMultipleLines)&&cols.some(c=>c.name===p+'Key'&&c.enforceUniqueValues),'Missing report fields on '+list);
       }
