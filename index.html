@@ -1007,7 +1007,10 @@ function parseThed(raw){
     one('DeviceSW')==='005.074' && parseInt(one('DeviceSN'),16)===+serial && plain.includes('Serial number: '+serial+' '),'Check washer, firmware or file format');
   const control=one('Original_Data_Control_Code');
   check(/^[A-F0-9]{16}$/.test(control),'Missing control code');
-  const no=val('CycleCounter').padStart(5,'0'), tracking=val('CycleTrackingCode'), code=parseInt(val('CycleID'),16), program=val('CycleName');
+  // Thed 005.074 writes a hexadecimal counter and decimal printed/tracking numbers.
+  const counter=val('CycleCounter');
+  check(/^[0-9A-Fa-f]{4}$/.test(counter)&&counter!=='0000','Invalid Thed cycle counter');
+  const no=String(parseInt(counter,16)).padStart(5,'0'), tracking=val('CycleTrackingCode'), code=parseInt(val('CycleID'),16), program=val('CycleName');
   check(/^\d{5}$/.test(no)&&tracking===prefix+no && plain.includes('Tracking #: '+tracking) &&
     plain.includes('Cycle number: '+no+' ') && programs[code]===program && plain.includes('Cycle ID: '+code+' ') &&
     plain.includes('Cycle name: '+program+' '),'Check number, program and tracking');
