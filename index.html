@@ -1128,7 +1128,7 @@ function refreshWashes(before){
  const load=findLoad(state.openLoadId);
  if(load&&isActiveLoad(load)){
    const el=document.getElementById('liveThed');
-   if(el)el.textContent=liveLabel(load);
+   if(el)el.textContent=detailDraft.late?'Check the WC number on the washer':liveLabel(load);
    if(state.confirming!=='washer_result'||before===washStamp())return;
    // Never replace a manual draft or a nurse's choice in the background.
    if(detailDraft.manual||detailDraft.chosen||detailDraft.failReason){
@@ -1149,23 +1149,72 @@ setInterval(()=>quickPoll(),10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)quickPoll(true)});
 window.addEventListener('pageshow',()=>quickPoll(true));
 
+// Retrospective entry is explicit. It is never a source of automatic suggestions.
+function lateIssue(l,r,loads=state.washerLoads){
+ if(!isActiveLoad(l)||l.cycleNo||l.thedKey||!rwComplete(l)||!APPROVED.includes(l.program))return 'Reopen the active wash to check its status.';
+ if(!r)return 'Report not found. Check the WC number and refresh OneDrive.';
+ if(r.serial!==serial||r.tracking!==prefix+r.no||+r.no<=9||l.program!=='Thed '+r.program)return 'Check the washer, program and WC number. Historical and other programs are excluded.';
+ if(conflicts.has(r.tracking)||!r.sha||reports.get(r.tracking)?.sha!==r.sha)return 'Conflicting report. Review the originals.';
+ if(loads.some(x=>x.thedKey===r.tracking||((x.program||'').startsWith('Thed ')&&+x.cycleNo===+r.no)))return 'Already linked to a wash. Check the register.';
+ if(!Number.isFinite(Date.parse(l.startTime))||localDay(r.start)!==localDay(l.startTime)||localDay(r.end)!==localDay(l.startTime))return 'Report must be from the same Melbourne date as this entry.';
+ if(!(Date.parse(r.end)<=Date.parse(l.startTime)&&Date.parse(r.end)<=Date.now()))return 'The cycle had not finished at the recorded entry time. Check the times.';
+ if(fits(l,r))return 'Use normal matching for this cycle.';
+ if(loads.some(x=>x.id!==l.id&&isActiveLoad(x)&&fits(x,r)))return 'Another active wash matches this start time. Resolve that wash first.';
+ if(l.thed?.rewash){
+  const prev=findLoad(l.thed.rewash.from);
+  if(!(Date.parse(prev?.thed?.report?.end||prev?.quarantinedAt)<=Date.parse(r.start)))return 'Check the earlier failed wash before linking this rewash.';
+ }
+ if(liveError||stockIncomplete||!stockHashes?.has(r.sha)||!sourceLinks.has(r.sha))return 'Check the verified OneDrive archive, then refresh and try again.';
+ return '';
+}
+function latePanel(l,d,r){
+ const issue=d.lateSearched?(d.lateError||lateIssue(l,r)):'';
+ return '<div class="tcard"><b>Late entry · '+esc(dayDisplay(localDay(l.startTime)))+'</b>'+
+ '<p class="tsub">For a wash recorded after the cycle finished. Enter the number from the Thed. Keep the original entry and check all '+packsOf(l.id).length+' items.</p>'+
+ '<label for="late-wc" class="field-label">Washer cycle (WC)</label><div class="tbar">'+
+ '<input class="input" style="flex:1;min-width:90px" id="late-wc" inputmode="numeric" maxlength="7" placeholder="WC number" value="'+esc(d.lateNo||'')+'">'+
+ '<button type="button" class="tbutton teal" id="late-find">Find report</button></div>'+
+ (issue?'<p role="alert" class="alert-box">'+esc(issue)+'</p>':'')+
+ (r&&!issue?'<div class="tmark">WC'+esc(r.no)+' · '+esc(r.program)+' · '+(r.complete?'Completed':'Stopped')+'</div>'+
+ summaryRow('Thed start',localClock(r.start))+summaryRow('Thed finish',localClock(r.end))+summaryRow('App entry',localClock(l.startTime))+
+ '<label class="checkbox-row"><input type="checkbox" id="late-verify">I checked the WC number, date, times and contents against this physical load. This was not a test or empty run.</label>':'')+
+ '<button class="tbutton" id="late-back">Back to normal matching</button></div>';
+}
+async function recheckLate(l,r){
+ const [drive,wd]=cfg(),base='/sites/'+siteId+'/lists/';
+ const fresh=path=>graphFetch(path,{cache:'no-store'});
+ const [loads,packs,archive]=await Promise.all([
+   fresh(base+'SteriTrackLoads/items?expand=fields&$top=500'),
+   fresh(base+'SteriTrackPacks/items?expand=fields&$top=500'),
+   fresh('/drives/'+drive+'/items/'+wd+'/children?$top=200&$select=id,name,eTag')
+ ]);
+ const list=loads.value.map(x=>fieldsToWasherLoad(x.fields,x.id)),err=lateIssue(l,r,list);
+ check(!err,err);
+ const local=packsOf(l.id),remote=packs.value.filter(x=>x.fields.LoadId===l.id);
+ check(local.length&&local.length===remote.length&&local.every(p=>remote.some(x=>x.id===p._itemId&&x.eTag&&x.eTag===p._tag&&x.fields.Title===p.id&&x.fields.Name===p.name&&x.fields.Status==='awaiting_sterilisation'&&!x.fields.SterBatchId)),'Pack list changed. Reopen the wash.');
+ const files=archive.value.filter(f=>/\.html?$/i.test(f.name));
+ check(files.every(f=>cloudSeen.has(f.id+f.eTag))&&files.some(f=>f.name.toUpperCase().includes('_'+r.sha+'_')),'OneDrive reports changed. Refresh and check again.');
+}
 function washReview(load){
- const matches=candidates(load);
+ const matches=detailDraft.late?[]:candidates(load);
  const pick=suggestion(load);
  if(!detailDraft.manual&&!detailDraft.chosen&&!detailDraft.failReason){
    detailDraft.ref=pick?.tracking||'';
    detailDraft.auto=!!pick;
  }
- const r=matches.find(r=>r.tracking===detailDraft.ref);
+ const checked=detailDraft.late&&reports.get(detailDraft.ref);
+ const r=detailDraft.late?(checked&&!lateIssue(load,checked)&&checked.sha===detailDraft.lateHash?checked:null):matches.find(r=>r.tracking===detailDraft.ref);
  const d=detailDraft;
- return '<div class="tcard"><b>Match the Thed report</b><div role="status" id="liveThed" class="tmark">'+esc(liveLabel(load))+'</div><p class="tsub">Check the machine, time, program and physical load. Exclude tests and empty runs.</p>'+
+ return '<div class="tcard"><b>Match the Thed report</b><div role="status" id="liveThed" class="tmark">'+esc(d.late?'Check the WC number on the washer':liveLabel(load))+'</div><p class="tsub">Check the machine, time, program and physical load. Exclude tests and empty runs.</p>'+
+ (d.late?latePanel(load,d,reports.get(d.ref)):
  '<select class="input" id="t-match"><option value="">'+(matches.length?'Choose the matching cycle':'No matching report yet')+'</option>'+
  matches.map(x=>'<option value="'+esc(x.tracking)+'" '+(r===x?'selected':'')+'>WC'+esc(x.no)+' · '+esc(x.local.slice(-8))+' · '+(x.complete?'Completed':'Stopped')+'</option>').join('')+'</select>'+
- (r?meta(r)+traceLink(r.sha):'<p class="tsub">Only unused reports for this program within 10 minutes of the recorded start are suggested. Check the original if missing. Checks automatically every 10 seconds while this page is visible.</p>')+
+ (APPROVED.includes(load.program)?'<button type="button" class="tbutton" id="late-open">Late entry · wash already finished</button>':''))+
+ (r?meta(r)+traceLink(r.sha):d.late?'':'<p class="tsub">Only unused reports for this program within 10 minutes of the recorded start are suggested. Check the original if missing. Checks automatically every 10 seconds while this page is visible.</p>')+
  '<div class="tbar"><label class="tbutton">Open .htm<input id="wr-file" hidden type="file" accept=".htm,.html"></label><button class="tbutton" id="wr-refresh">Refresh</button></div>'+
  (issue?'<p class="warn-text">'+esc(issue)+'</p>':'')+
  (r&&!r.complete?'<p class="alert-box">Incomplete cycle. Do not proceed. Record a quarantine for the affected load.</p>':'')+
- (!r&&APPROVED.includes(load.program)?'<label class="checkbox-row"><input type="checkbox" id="wr-manual" '+(d.manual?'checked':'')+'>Manual fallback only after checking the original machine report</label>':'')+
+ (!d.late&&!r&&APPROVED.includes(load.program)?'<label class="checkbox-row"><input type="checkbox" id="wr-manual" '+(d.manual?'checked':'')+'>Manual fallback only after checking the original machine report</label>':'')+
  (!r&&d.manual?'<input id="wr-cycleno" class="input" placeholder="Cycle number, e.g. 00010" inputmode="numeric" maxlength="5" value="'+esc(d.no||'')+'">':'')+
  '<label class="field-label">Reviewed by</label><select class="input" id="wr-user"><option value="">Select reviewer</option>'+state.lists.operators.map(v=>'<option '+(d.user===v?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>'+
  ((r&&r.complete)||(!r&&d.manual)?'<label class="checkbox-row"><input type="checkbox" id="wr-review">I verified this load, the complete report, approved limits and instrument inspection.</label><button class="btn btn-success" id="wr-pass" disabled>Confirm wash</button>':'')+
@@ -1174,7 +1223,34 @@ function washReview(load){
 function bindWash(load){
  const d=detailDraft, el=id=>document.getElementById(id), select=el('t-match');
  const r=reports.get(d.ref);
- select.onchange=()=>{detailDraft={ref:select.value,chosen:true,user:d.user,failReason:d.failReason};render();};
+ const validReport=()=>d.late?(!lateIssue(load,r)&&r.sha===d.lateHash&&el('late-verify')?.checked&&el('late-wc')?.value===d.lateNo):fits(load,r);
+ if(el('late-open'))el('late-open').onclick=()=>{detailDraft={late:true,chosen:true,user:d.user};render();document.getElementById('late-wc')?.focus()};
+ if(d.late){
+  const input=el('late-wc');
+  el('late-back').onclick=()=>{detailDraft={user:d.user};render()};
+  input.oninput=()=>{
+   d.lateNo=input.value;
+   if(d.lateSearched){
+    detailDraft={late:true,chosen:true,user:d.user,lateNo:input.value};
+    render();document.getElementById('late-wc')?.focus();
+   }
+  };
+  el('late-find').onclick=async()=>{
+   const entered=input.value;
+   const digits=entered.trim().replace(/^WC/i,'');
+   if(!/^\d{1,5}$/.test(digits)||+digits<1){
+    detailDraft={late:true,chosen:true,user:d.user,lateSearched:true,lateNo:entered,lateError:'Enter the WC number shown on the washer.'};return render();
+   }
+   if(!reading)await readCloud(true);
+   if(detailDraft!==d||state.openLoadId!==load.id||input.value!==entered)return;
+   const x=reports.get(prefix+digits.padStart(5,'0'));
+   const warning=lateIssue(load,x);
+   detailDraft={late:true,chosen:true,user:d.user,lateSearched:true,lateNo:entered,lateError:warning,ref:warning?'':x.tracking,lateHash:warning?'':x.sha};
+   render();
+  };
+  if(el('late-verify'))el('late-verify').onchange=update;
+ }
+ if(select)select.onchange=()=>{detailDraft={ref:select.value,chosen:true,user:d.user,failReason:d.failReason};render();};
  el('wr-refresh').onclick=async()=>{await readCloud(true);if(state.openLoadId===load.id)render()};
  el('wr-file').onchange=async e=>{await readReports(Array.from(e.target.files));if(state.openLoadId===load.id)render();};
  if(el('wr-manual'))el('wr-manual').onchange=e=>{d.manual=e.target.checked;d.chosen=false;d.auto=false;render();};
@@ -1184,11 +1260,11 @@ function bindWash(load){
   const n=cycle();
   return !blocked&&d.user&&n&&+n>0&&!busy&&el('wr-review')?.checked&&
     APPROVED.includes(load.program)&&(DEMO||+n>9)&&
-    (r?r.complete&&fits(load,r)&&(!d.auto||suggestion(load)?.sha===r.sha):d.manual&&!reports.has(prefix+n)&&!conflicts.has(prefix+n)&&!linked({no:n,tracking:prefix+n}));
+    (r?r.complete&&validReport()&&(!d.auto||suggestion(load)?.sha===r.sha):d.manual&&!reports.has(prefix+n)&&!conflicts.has(prefix+n)&&!linked({no:n,tracking:prefix+n}));
  }
  function update(){
   if(pass)pass.disabled=!allowed();
-  fail.disabled=busy||!d.user||!(d.failReason||'').trim()||!!(r&&!fits(load,r));
+  fail.disabled=busy||!d.user||!(d.failReason||'').trim()||(d.late?!validReport():!!(r&&!fits(load,r)));
  }
  if(el('wr-cycleno'))el('wr-cycleno').oninput=e=>{d.no=e.target.value.trim();el('wr-review').checked=false;update();};
  if(el('wr-review'))el('wr-review').onchange=update;
@@ -1199,13 +1275,20 @@ function bindWash(load){
   const no=cycle(), key=r?r.tracking:no?prefix+no:null;
   const reason=ok?'':'Washer cycle failed: '+(r?.error?r.error+' · ':'')+d.failReason.trim();
   const report={...(load.thed?.rewash?{rewash:load.thed.rewash}:{}),source:r?'HTM':'Manual',reviewer:d.user,reviewed:new Date().toISOString(),report:r||null};
+  if(d.late){
+   report.source='HTM · Late entry';
+   report.lateEntry={entryTime:load.startTime,created:load.createdAt,machineStart:r.start,machineEnd:r.end,
+    reason:'Entered after the washer finished',verifiedBy:d.user,account:activeAccount.username||activeAccount.name,
+    verifiedAt:report.reviewed,physicalLoadChecked:true,packCount:packsOf(load.id).length};
+  }
   const next={...load,cycleNo:no||null,thedKey:key,thed:report,stage:ok?'done':'quarantined',result:ok?'pass':'fail',quarantineReason:reason,quarantinedAt:ok?null:report.reviewed};
   busy=true;saveVersion++;root.inert=true;update();
   try{
    check(rwComplete(load),'Incomplete rewash record. Check the saved packs.');
-   check(!r||fits(load,r),'Report no longer available for this wash');
+   check(!r||validReport(),'Report no longer available for this wash');
    check(!key||!linked({no,tracking:key}),'Cycle already linked. Review the records.');
    if(!DEMO){
+    if(d.late)await recheckLate(load,r);
     if(ok&&d.auto){
       await checkLivePairs();
       check(suggestion(load)?.sha===r.sha,'Match changed. Review the wash again.');
@@ -1656,7 +1739,7 @@ function alertReview(){
 
     var html = '';
     html += headerHTML(activeCount);
-    html+='<div class="tnote">Thed Standard &nbsp; · &nbsp; Euroklav 29 V-S &nbsp; · &nbsp; Live Thed checks &nbsp; · &nbsp; Rewash &nbsp; · &nbsp; Pouch alerts</div>';
+    html+='<div class="tnote">Thed Standard &nbsp; · &nbsp; Euroklav 29 V-S &nbsp; · &nbsp; Live Thed checks &nbsp; · &nbsp; Rewash &nbsp; · &nbsp; Pouch alerts &nbsp; · &nbsp; Late entry</div>';
     if(blocked){root.innerHTML='<div class="content"><div class="alert-box"><h2>Save needs review</h2><p>'+esc(lastError)+'</p><button class="tbutton" id="resync">Reload saved records</button></div></div>';document.getElementById('resync').onclick=()=>location.reload();return}
     if(syncStatus === "bad" && lastError){
       html += '<div class="sync-error-banner" id="sync-error-banner">'+
@@ -2464,7 +2547,8 @@ async function rwRecord(d,load,packs){
     var body = '';
     body += summaryRow("Operator", load.operator);
     body += summaryRow("Program", load.program);
-    body += summaryRow("Started", fmtTime(load.startTime));
+    body += summaryRow("App entry", fmtTime(load.startTime));
+    if(load.thed?.lateEntry)body+=summaryRow("Thed start",fmtTime(load.thed.report.start))+summaryRow("Thed finish",fmtTime(load.thed.report.end))+summaryRow("Late entry verified",fmtTime(load.thed.lateEntry.verifiedAt));
     body+=rwNav(load);
     if(load.thed&&load.stage!=='washing'){body+=manualNotice(load);
       body+='<div class="tcard"><b>'+esc(load.thed.source)+' · '+esc(load.thed.reviewer)+'</b>'+
